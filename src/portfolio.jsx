@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import styles from "./Portfolio.module.css";
 import photo from './assets/ma photo.jpg';
-import Avatar from "./Avatar.jsx";
+import Badge from "./Badge.jsx";
+import Cursor from "./Cursor.jsx";
+import Journey from "./Journey.jsx";
+import ScrollRail from "./ScrollRail.jsx";
+import Swarm from "./Swarm.jsx";
 import gvipImg from "./assets/projets/gvip.png";
 import starpoleImg from "./assets/projets/starpole.png";
 import kiyotakaImg from "./assets/projets/kiyotaka.png";
@@ -9,7 +13,7 @@ import ecosmartImg from "./assets/projets/ecosmart.png";
 import traducteurImg from "./assets/projets/traducteur.png";
 import allonsbaraImg from "./assets/projets/allonsbara.png";
 import esaticImg from "./assets/projets/esatic.png";
-import { Loader, Cursor, Marquee, SplitText } from "./Effects.jsx";
+import { Marquee, SplitText } from "./Effects.jsx";
 import { useStackCards, prefersReducedMotion } from "./motion.js";
 import { InterfacesShowcase, OverflowProject, StarPoleProject, EsaticProject, Services } from "./Sections.jsx";
 // ─── Données ────────────────────────────────────────────────────────────────
@@ -163,7 +167,7 @@ function Navbar() {
                     <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnGithub}>
                         <i className="devicon-github-original"></i> GitHub
                     </a>
-                    <a href="#contact" className={styles.btnPrimarySm}>Me contacter</a>
+                    <ContactLink className={styles.btnPrimarySm} />
                 </nav>
             </div>
         </header>
@@ -172,7 +176,22 @@ function Navbar() {
 
 // ─── Composant Hero ──────────────────────────────────────────────────────────
 
-function Hero({ ready }) {
+// Sur ordinateur, un nouveau message s'ouvre dans Gmail. Sur téléphone, c'est l'application de mail.
+const EMAIL = "traoreangefresnel@gmail.com";
+const SUBJECT = encodeURIComponent("Contact depuis votre portfolio dev");
+
+function ContactLink({ className }) {
+    const gmail = window.matchMedia("(pointer: fine)").matches;
+    return gmail ? (
+        <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}&su=${SUBJECT}`} target="_blank" rel="noreferrer" className={className}>Me contacter</a>
+    ) : (
+        <a href={`mailto:${EMAIL}?subject=${SUBJECT}`} className={className}>Me contacter</a>
+    );
+}
+
+// ─── Composant Hero ──────────────────────────────────────────────────────────
+
+function Hero({ ready, intro }) {
     // Chaque icône a maintenant un label utilisé pour l'info-bulle au survol
     const devIcons = [
         { label: "Flutter", cls: styles.textFlutter, icon: "devicon-flutter-plain" },
@@ -259,12 +278,14 @@ function Hero({ ready }) {
                     </div>
                 </div>
                 <div className={styles.heroImageWrapper}>
-                    {/* Portrait pop art : la vraie photo apparaît au survol */}
-                    <Avatar photo={photo} />
-                    <span className={styles.flipHint}>
-                        <i className="fa-solid fa-wand-magic-sparkles"></i>
-                        Passe la souris pour voir la vraie photo
-                    </span>
+                    {/* Badge accroché à son cordon : on peut le tirer et le retourner */}
+                    <Badge photo={photo} intro={intro} />
+                    <a href="/CV_Ange_Fresnel_TRAORE_Data.pdf" download className={`${styles.btnPrimary} ${styles.btnCv}`}>
+                        <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 3v13m0 0 5.5-5.5M12 16l-5.5-5.5M4 21h16" />
+                        </svg>
+                        Télécharger mon CV
+                    </a>
                 </div>
             </div>
         </section>
@@ -742,6 +763,7 @@ function Certifications() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.certItem}
+                        data-cursor="Voir le certificat"
                         style={{ animationDelay: `${idx * 0.05}s` }}
                     >
                         <div className={styles.certItemHeader}>
@@ -768,69 +790,14 @@ function Certifications() {
     );
 }
 
-// ─── Composant Experience ────────────────────────────────────────────────────
-
-function Experience() {
-    return (
-        <section id="experience" className={styles.sectionExperience}>
-            <div className={styles.gridTwoColumns}>
-                <div>
-                    <div className={`${styles.sectionHeader} ${styles.sectionHeaderLeft}`}>
-                        <span className={styles.sectionTag}>Parcours</span>
-                        <h2 className={styles.sectionTitle}>Expérience</h2>
-                    </div>
-                    <div className={styles.timeline}>
-                        <div className={styles.timelineItem}>
-                            <div className={styles.timePeriod}>2026 - Présent</div>
-                            <div className={styles.timelineContent}>
-                                <h3>Développeur Fullstack & Data</h3>
-                                <p>Conception et livraison de modules logiciels répondant à des besoins métiers réels. Intégration de pipelines de données et interfaces adaptées.</p>
-                            </div>
-                        </div>
-                        <div className={styles.timelineItem}>
-                            <div className={styles.timePeriod}>2025 - 2026</div>
-                            <div className={styles.timelineContent}>
-                                <h3>Créateur Indépendant</h3>
-                                <p>Déploiement d'applications mobiles (Flutter) et d'architectures backend (Spring Boot, Frameworks Web) disponibles sur GitHub.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <div className={`${styles.sectionHeader} ${styles.sectionHeaderLeft}`}>
-                        <span className={styles.sectionTag}>Réalisations</span>
-                        <h2 className={styles.sectionTitle}>Certifications</h2>
-                    </div>
-                    <div className={styles.certsSummary}>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>8</div>
-                            <div className={styles.certLabel}>Web & Mobile</div>
-                        </div>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>10</div>
-                            <div className={styles.certLabel}>Ingénierie des données</div>
-                        </div>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>7</div>
-                            <div className={styles.certLabel}>Cloud & Infrastructure</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
-}
-
-// ─── Composant Footer ────────────────────────────────────────────────────────
-
 function Footer() {
     return (
         <footer id="contact" className={styles.mainFooter}>
             <div className={styles.footerContent}>
                 <h2>Construisons quelque chose d'exceptionnel.</h2>
                 <p>Ouvert aux collaborations techniques, opportunités de stage et projets stimulants.</p>
-                <a href="mailto:traoreangefresnel@gmail.com" className={styles.emailLink}>Me contacter</a>
+                <ContactLink className={styles.emailLink} />
+                <a href={`mailto:${EMAIL}`} className={styles.emailPlain}>{EMAIL}</a>
             </div>
             <div className={styles.footerBottom}>
                 <p>© 2026 Traore Ange Fresnel. Tous droits réservés.</p>
@@ -847,23 +814,17 @@ function Footer() {
 // ─── Composant racine ────────────────────────────────────────────────────────
 
 // L'écran de chargement ne s'affiche qu'une fois par session
-const shouldShowLoader = () => {
-    try {
-        return !prefersReducedMotion() && !sessionStorage.getItem("loaderVu");
-    } catch {
-        return false;
-    }
-};
-
 const marqueeWords = ["Web", "Mobile", "Data", "Flutter", "React", "FastAPI", "Firebase", "PySpark"];
 
 export default function Portfolio() {
-    const [loading, setLoading] = useState(shouldShowLoader);
+    // L'ouverture avec le badge et les curseurs se joue à chaque arrivée sur la page
+    const [loading, setLoading] = useState(() => !prefersReducedMotion());
+    const [ready, setReady] = useState(!loading);
 
-    const finishLoading = useCallback(() => {
-        try { sessionStorage.setItem("loaderVu", "1"); } catch { /* navigation privée */ }
-        setLoading(false);
-    }, []);
+    // Le titre s'anime quand les curseurs ont tracé son cadre
+    const reveal = useCallback(() => setReady(true), []);
+
+    const finishLoading = useCallback(() => setLoading(false), []);
 
     // Les polices et icônes sont chargées dans index.html (versions figées + SRI)
     useEffect(() => {
@@ -882,24 +843,18 @@ export default function Portfolio() {
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.12 });
+        }, { rootMargin: "150% 0px 150% 0px" });
         document
             .querySelectorAll(`.${styles.reveal}, .${styles.sectionHeader}, .${styles.serviceRow}`)
             .forEach((el) => observer.observe(el));
         return () => observer.disconnect();
     }, []);
 
-    // Pas de défilement pendant l'écran de chargement
-    useEffect(() => {
-        document.body.style.overflow = loading ? "hidden" : "";
-    }, [loading]);
-
     return (
         <>
-            {loading && <Loader onDone={finishLoading} />}
-            <Cursor />
+            <Cursor ready={!loading} />
             <Navbar />
-            <Hero ready={!loading} />
+            <Hero ready={ready} intro={loading} />
             <Marquee words={marqueeWords} />
             <FeaturedProject />
             <StarPoleProject />
@@ -910,8 +865,10 @@ export default function Portfolio() {
             <Skills />
             <Projects />
             <Certifications />
-            <Experience />
+            <Journey />
             <Footer />
+            <ScrollRail visible={ready} />
+            {!prefersReducedMotion() && <Swarm opening={loading} onReveal={reveal} onDone={finishLoading} />}
         </>
     );
 }

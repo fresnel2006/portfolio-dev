@@ -118,7 +118,7 @@
     color: #737373;
 }
 
-.navLinks a:hover {
+.navLinks a:not(.btnPrimarySm):hover {
     color: #ffffff;
     transition: color 0.2s;
 }
@@ -2585,6 +2585,8 @@ a.projectCard {
 }
 
 .footerGiant {
+    /* Décor : il ne doit pas couvrir les liens juste au-dessus */
+    pointer-events: none;
     margin-top: 48px;
     font-size: clamp(5rem, 24vw, 22rem);
     font-weight: 900;
@@ -2695,4 +2697,844 @@ a.projectCard {
 
 .browserViewport iframe.frameLoaded {
     opacity: 1;
+}
+
+
+/* =========== REPRIS DU PORTFOLIO DATA : badge, curseurs, souris, barre de défilement, expérience =========== */
+
+.navLinks a:not(.btnPrimarySm):hover {
+    color: #ffffff;
+    transition: color 0.2s;
+
+}
+
+.badgeScene {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+
+}
+
+.badgeRope .portraitCard {
+    opacity: 0;
+    transform: none;
+    transition: none;
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+}
+
+.badgeCanvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    width: 100%;
+    pointer-events: none;
+
+}
+
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+    font-size: var(--f, 0);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+}
+
+.intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 46vmax 40vmax at 50% 42%, rgba(16, 185, 129, 0.17), transparent 72%);
+    opacity: 0;
+    transition: opacity 0.9s;
+
+}
+
+.intro span {
+    position: absolute;
+    top: var(--y);
+    overflow: hidden;
+    transform: translateY(-50%);
+
+}
+
+.intro span:first-of-type {
+    right: 50%;
+    color: #fff;
+
+}
+
+.intro span:last-of-type {
+    left: 50%;
+    color: #10b981;
+
+}
+
+.intro[data-side="true"] span:first-of-type {
+    right: calc(50% + var(--card) / 2 + 30px);
+
+}
+
+.intro[data-side="true"] span:last-of-type {
+    left: calc(50% + var(--card) / 2 + 30px);
+
+}
+
+.intro b {
+    display: block;
+    font-weight: inherit;
+    transform: translateX(105%);
+    transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.25s;
+
+}
+
+.intro span:last-of-type b {
+    transform: translateX(-105%);
+
+}
+
+.intro[data-state="in"]::before {
+    opacity: 1;
+
+}
+
+.intro[data-state="in"] span b {
+    transform: none;
+
+}
+
+.intro[data-state="out"]::before {
+    opacity: 0;
+    transition-duration: 0.35s;
+
+}
+
+.intro[data-state="out"] span {
+    overflow: visible;
+    transform: translate(-100vw, -50%);
+    transition: transform 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
+
+}
+
+.intro[data-state="out"] span:last-of-type {
+    transform: translate(100vw, -50%);
+
+}
+
+.intro[data-state="out"] span b {
+    transform: none;
+
+}
+
+@media (max-width: 1023px) {
+    .badgeRope {
+            padding-top: 130px;
+        
+    }
+
+    .badgeRope .portraitScene {
+            max-width: 300px;
+        
+    }
+}
+
+.swarmLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    overflow: clip;
+    pointer-events: none;
+
+}
+
+.swarmBox {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 7;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid rgb(var(--c));
+    pointer-events: none;
+
+}
+
+.swarmBox i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border: 1px solid rgb(var(--c));
+    background: #fff;
+
+}
+
+.swarmBox i:nth-of-type(1) { top: -4px; left: -4px; 
+}
+
+.swarmBox i:nth-of-type(2) { top: -4px; right: -4px; 
+}
+
+.swarmBox i:nth-of-type(3) { bottom: -4px; left: -4px; 
+}
+
+.swarmBox i:nth-of-type(4) { bottom: -4px; right: -4px; 
+}
+
+.swarmBox u {
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--c));
+
+}
+
+.swarmBox b {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    padding: 0 6px;
+    transform: translateX(-50%);
+    font: 500 11px/18px Poppins, sans-serif;
+    white-space: nowrap;
+    color: #0b0b0b;
+    background: rgb(var(--c));
+
+}
+
+.swarmBox svg {
+    position: absolute;
+    top: 100%;
+    left: 100%;
+    overflow: visible;
+
+}
+
+.swarmGuides::before,
+.swarmGuides::after {
+    content: "";
+    position: absolute;
+    background: rgb(var(--c) / 0.16);
+
+}
+
+.swarmGuides::before {
+    top: -100vh;
+    left: 0;
+    width: 1px;
+    height: 200vh;
+
+}
+
+.swarmGuides::after {
+    top: 100%;
+    left: -100vw;
+    width: 200vw;
+    height: 1px;
+
+}
+
+.swarm {
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+
+}
+
+:global([data-swarm]) {
+    transition: none !important;
+
+}
+
+:global([data-swarm="wait"]),
+:global([data-swarm="nav"]) {
+    opacity: 0 !important;
+
+}
+
+:global([data-swarm="dim"]) {
+    opacity: 0.34 !important;
+
+}
+
+.ownCursor {
+    --souris: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='32' viewBox='0 0 26 32'%3E%3Cpath transform='translate%282 2%29 scale%281%29' d='M0 0V24.8L6.6 18.6 17.4 18Z' fill='%2310b981' stroke='%230b0b0b' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2;
+
+}
+
+.ownCursor,
+.ownCursor * {
+    cursor: var(--souris), auto !important;
+
+}
+
+.sourisFrame,
+.sourisLabel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9998;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+
+}
+
+.sourisFrame {
+    --bras: 7px;
+
+}
+
+.sourisFrame i {
+    position: absolute;
+    width: var(--bras);
+    height: var(--bras);
+    border: 0 solid rgb(var(--souris-c, 16 185 129) / 0.55);
+    transition: width 0.2s, height 0.2s, border-color 0.2s;
+
+}
+
+.sourisFrame i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; 
+}
+
+.sourisFrame i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; 
+}
+
+.sourisFrame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; 
+}
+
+.sourisFrame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; 
+}
+
+.sourisHeld {
+    --bras: 11px;
+
+}
+
+.sourisHeld i,
+.sourisDown i {
+    border-color: rgb(var(--souris-c, 16 185 129));
+
+}
+
+.sourisLabel {
+    padding: 3px 9px;
+    font: 500 12px/18px Poppins, sans-serif;
+    white-space: nowrap;
+    color: #0b0b0b;
+    background: rgb(var(--souris-c, 16 185 129));
+
+}
+
+.sourisOn {
+    opacity: 1;
+
+}
+
+.btnCv {
+    position: relative;
+    z-index: 6;
+
+}
+
+.stage {
+    display: grid;
+    gap: 40px;
+
+}
+
+.stage .sectionHeader {
+    margin-bottom: 36px;
+
+}
+
+@media (max-width: 999px) {
+    .stage {
+            gap: 20px;
+        
+    }
+
+    .stage > div {
+            display: contents;
+        
+    }
+
+    .stage .sectionHeader {
+            margin-bottom: 12px;
+        
+    }
+
+    .stage .missions {
+            order: 1;
+            margin-top: 0;
+        
+    }
+}
+
+.stageHead {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 18px;
+
+}
+
+.stageHead p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #a3a3a3;
+
+}
+
+.stageHead strong {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+
+}
+
+.stageHead h3 {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: #fff;
+
+}
+
+.missions {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+
+}
+
+.mission {
+    position: relative;
+    padding: 18px 0;
+    border-bottom: 1px solid #1f1f1f;
+
+}
+
+.mission::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 1px;
+    background: #10b981;
+    transform: scaleX(0);
+    transform-origin: left;
+
+}
+
+.missionOn::after {
+    transform: none;
+    transition: transform 0.35s ease-out;
+
+}
+
+.missionsAuto .missionOn::after {
+    transition: none;
+    animation: missionTurn 6500ms linear;
+
+}
+
+@keyframes missionTurn {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+.mission button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1.12rem;
+    font-weight: 600;
+    text-align: left;
+    color: #8a8a8a;
+    cursor: pointer;
+    transition: color 0.25s;
+
+}
+
+.mission button:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 4px;
+
+}
+
+.mission p {
+    margin: 6px 0 0;
+    max-width: 58ch;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #8a8a8a;
+    transition: color 0.25s;
+
+}
+
+.missionOn button {
+    color: #fff;
+
+}
+
+.missionOn p {
+    color: #b5b5b5;
+
+}
+
+.stageMap {
+    margin: 0;
+
+}
+
+.stageMap canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: pan-y;
+
+}
+
+.stageMap figcaption {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    text-align: center;
+    color: #8a8a8a;
+
+}
+
+.figures {
+    display: grid;
+    gap: 28px;
+    margin: 72px 0;
+
+}
+
+.figure {
+    display: flex;
+    flex-direction: column-reverse;
+
+}
+
+.figure dd {
+    margin: 0;
+    font-size: clamp(3.2rem, 7vw, 5.6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: #fff;
+
+}
+
+.figure dt {
+    margin-top: 10px;
+    max-width: 26ch;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: #a3a3a3;
+
+}
+
+.path {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #1f1f1f;
+
+}
+
+.pathStep {
+    display: grid;
+    gap: 4px;
+    padding: 22px 0;
+    border-top: 1px solid #1f1f1f;
+
+}
+
+.pathYear {
+    font-size: clamp(3.4rem, 9vw, 6.4rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px #5a5a5a;
+    transition: -webkit-text-stroke-color 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+}
+
+.pathStep:hover .pathYear {
+    -webkit-text-stroke-color: #10b981;
+    transform: translateX(10px);
+
+}
+
+.pathStep h3 {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: #fff;
+
+}
+
+.pathStep p {
+    margin: 6px 0 0;
+    font-size: 0.98rem;
+    color: #a3a3a3;
+
+}
+
+@media (min-width: 700px) {
+    .pathWhen {
+            text-align: right;
+        
+    }
+}
+
+.pathWhen {
+    font-size: 0.92rem;
+    color: #10b981;
+
+}
+
+.aboutMe {
+    display: grid;
+    gap: 28px;
+    margin: 48px 0 0;
+
+}
+
+.aboutItem dt {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+
+}
+
+.aboutItem dd {
+    margin: 6px 0 0;
+    max-width: 38ch;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #a3a3a3;
+
+}
+
+@media (min-width: 700px) {
+    .figures,
+        .aboutMe {
+            grid-template-columns: repeat(3, 1fr);
+        
+    }
+
+    .pathStep {
+            grid-template-columns: 270px 1fr 160px;
+            align-items: center;
+            gap: 32px;
+        
+    }
+}
+
+@media (min-width: 1000px) {
+    .stage {
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 56px;
+        
+    }
+}
+
+.rail {
+    display: none;
+
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    html {
+            scrollbar-width: none;
+        
+    }
+
+    html::-webkit-scrollbar {
+            display: none;
+        
+    }
+
+    .rail {
+            --rail: #10b981;
+            display: block;
+            position: fixed;
+            z-index: 90;
+            top: 96px;
+            right: 0;
+            bottom: 36px;
+            width: 24px;
+            opacity: 0;
+            touch-action: none;
+            user-select: none;
+            transition: opacity 0.4s;
+        
+    }
+
+    .rail[data-blue] {
+            --rail: #60a5fa;
+        
+    }
+
+    .railReady {
+            opacity: 1;
+        
+    }
+
+    .rail::before,
+        .railFill {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 10px;
+            width: 2px;
+            height: 100%;
+            background: #262626;
+        
+    }
+
+    .railFill {
+            background: var(--rail);
+            transform-origin: top;
+            transform: scaleY(0);
+            transition: background-color 0.3s;
+        
+    }
+
+    .railTick {
+            position: absolute;
+            top: -1px;
+            right: 7px;
+            width: 8px;
+            height: 2px;
+            background: #4a4a4a;
+        
+    }
+
+    .railThumb {
+            position: absolute;
+            top: 0;
+            right: 10px;
+            will-change: transform;
+        
+    }
+
+    .railThumb svg {
+            display: block;
+            fill: var(--rail);
+            stroke: #0b0b0b;
+            stroke-width: 1.5;
+            stroke-linejoin: round;
+            paint-order: stroke;
+            transform-origin: 100% 0;
+            transition: transform 0.2s, fill 0.3s;
+        
+    }
+
+    .rail:hover svg,
+        .rail:active svg {
+            transform: scale(1.25);
+        
+    }
+
+    .railName {
+            position: absolute;
+            top: 16px;
+            right: 13px;
+            padding: 3px 9px;
+            border-radius: 9px 2px 9px 9px;
+            background: var(--rail);
+            color: #0b0b0b;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1.4;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateX(6px);
+            transition: opacity 0.2s, transform 0.2s, background-color 0.3s;
+        
+    }
+
+    .rail[data-on] .railName,
+        .rail:hover .railName,
+        .rail:active .railName {
+            opacity: 1;
+            transform: none;
+        
+    }
+}
+
+@media print {
+    .rail {
+            display: none;
+        
+    }
+}
+
+.emailPlain {
+    display: block;
+    width: fit-content;
+    margin: 18px auto 0;
+    font-size: 0.95rem;
+    color: #a3a3a3;
+    text-decoration: none;
+
+}
+
+.emailPlain:hover {
+    color: #10b981;
+
+}
+
+/* Menu : chaque lien reste sur une ligne, le nom s'efface quand la place manque */
+.btnPrimarySm {
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .navLinks a,
+    .logoText {
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1239px) {
+    .logoText {
+        display: none;
+    }
+}
+
+@media (max-width: 559px) {
+    .logoText {
+        display: none;
+    }
 }
