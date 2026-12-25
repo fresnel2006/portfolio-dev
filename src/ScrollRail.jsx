@@ -4,11 +4,11 @@ import styles from "./Portfolio.module.css";
 // Barre de défilement du site : un des curseurs de l'essaim glisse le long d'un rail
 // et affiche le nom de la section. Un trait marque le début de chaque section.
 const STOPS = [
-    ["about", "Accueil"], ["featured", "GVIP"], ["starpole", "StarPole"], ["esatic", "ESATIC"], ["overflow", "Overflow"],
-    ["interfaces", "Interfaces"], ["services", "Services"], ["skills", "Compétences"], ["projects", "Projets"], ["certifications", "Certifications"],
-    ["experience", "Expérience"], ["contact", "Contact"],
+    ["about", "Accueil"], ["experience", "Expérience"], ["visite", "Projets"], ["projects", "Du code à l'appli"],
+    ["services", "Services"], ["skills", "Compétences"], ["certifications", "Certifications"], ["contact", "Contact"],
 ];
 const NAVBAR = 80; // hauteur masquée par la barre de navigation
+const TITLE = document.title, NAME = TITLE.split(" | ")[0];
 
 export default function ScrollRail({ visible }) {
     const railRef = useRef(null);
@@ -30,6 +30,9 @@ export default function ScrollRail({ visible }) {
             const current = k > 0.995 ? stops.at(-1) : passed.at(-1) ?? stops[0];
             if (!current) return;
             nameRef.current.textContent = current.name;
+            // Le titre de l'onglet suit la lecture
+            const title = current === stops[0] ? TITLE : `${NAME} | ${current.name}`;
+            if (document.title !== title) document.title = title;
         };
         const measure = () => {
             height = rail.clientHeight;

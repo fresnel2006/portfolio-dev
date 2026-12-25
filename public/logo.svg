@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Le F de Fresnel, éclairé depuis le bas à gauche, et les anneaux de la lentille des phares -->
+  <radialGradient id="l" gradientUnits="userSpaceOnUse" cx="16" cy="58" r="62"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#a3f1d4"/><stop offset="1" stop-color="#12c48a"/></radialGradient>
+  <clipPath id="t"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#t)">
+    <path fill="#06231a" d="M0 0h64v64H0z"/>
+    <g fill="none" stroke="#10b981" stroke-width="2.6"><circle cx="16" cy="58" r="24" opacity=".6"/><circle cx="16" cy="58" r="36" opacity=".48"/><circle cx="16" cy="58" r="48" opacity=".36"/><circle cx="16" cy="58" r="60" opacity=".26"/></g>
+  </g>
+  <path fill="url(#l)" d="M16 7h35v12.300H31.500V26H46v11.700H31.500V57H16z"/>
+</svg>

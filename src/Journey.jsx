@@ -4,25 +4,25 @@ import logo from "./assets/smart-software-services.webp";
 import { createMap } from "./journey/map.js";
 import { prefersReducedMotion } from "./motion.js";
 
-// Parcours, repris du CV
+// Parcours, repris du CV dev
 const missions = [
     {
         title: "GVIP Mobility Intelligence",
-        text: "Participation à ce projet de recherche et développement : détecter les événements et prédire les flux de voyageurs entre les villes du pays, de la collecte des données au scoring et au dashboard.",
+        text: "Participation à ce projet de recherche et développement\u00a0: un système qui détecte les événements et prédit les flux de voyageurs entre les villes de Côte d'Ivoire.",
     },
     {
-        title: "Nettoyage d'un fichier Parquet",
-        text: "Conception du pipeline qui le rend directement exploitable par l'application.",
+        title: "Backend FastAPI et Firebase",
+        text: "Collecte d'articles GDELT et calcul d'un score d'impact et de criticité pour chaque événement qui touche la mobilité interurbaine.",
     },
     {
-        title: "Villes et communes de Côte d'Ivoire",
-        text: "Conception d'un pipeline ETL qui extrait, nettoie et structure leurs données, puis les charge dans la base d'une application web.",
+        title: "Dashboard React",
+        text: "Conception d'un dashboard déployé sur Vercel, pour visualiser les événements et les flux de voyageurs prédits.",
     },
 ];
 
 const figures = [
-    ["6 mois", "de stage en data et intelligence artificielle"],
-    ["13+", "pipelines de nettoyage et ETL conçus"],
+    ["6 mois", "de stage en développement et IA"],
+    ["9+", "applications web et mobiles développées"],
     ["15+", "certifications en data et développement"],
 ];
 
@@ -33,7 +33,7 @@ const path = [
 ];
 
 const about = [
-    ["Je recherche", "Un stage ou un projet en développement web, mobile ou data, en présentiel ou en télétravail."],
+    ["Je recherche", "Un stage ou un projet en développement web et mobile, en présentiel ou en télétravail."],
     ["Langues", "Français, anglais."],
     ["Centres d'intérêt", "Intelligence artificielle, cloud computing, cybersécurité, données décisionnelles."],
 ];

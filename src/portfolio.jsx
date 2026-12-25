@@ -1,113 +1,25 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { memo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import styles from "./Portfolio.module.css";
-import photo from './assets/ma photo.jpg';
+import portrait from './assets/portrait.webp';
 import Badge from "./Badge.jsx";
+import Icon from "./Icon.jsx";
+import Logo from "./Logo.jsx";
 import Cursor from "./Cursor.jsx";
-import Journey from "./Journey.jsx";
-import ScrollRail from "./ScrollRail.jsx";
-import Swarm from "./Swarm.jsx";
-import gvipImg from "./assets/projets/gvip.png";
-import starpoleImg from "./assets/projets/starpole.png";
-import kiyotakaImg from "./assets/projets/kiyotaka.png";
-import ecosmartImg from "./assets/projets/ecosmart.png";
-import traducteurImg from "./assets/projets/traducteur.png";
-import allonsbaraImg from "./assets/projets/allonsbara.png";
-import esaticImg from "./assets/projets/esatic.png";
 import { Marquee, SplitText } from "./Effects.jsx";
-import { useStackCards, prefersReducedMotion } from "./motion.js";
-import { InterfacesShowcase, OverflowProject, StarPoleProject, EsaticProject, Services } from "./Sections.jsx";
-// ─── Données ────────────────────────────────────────────────────────────────
+import Swarm from "./Swarm.jsx";
+import Voyage from "./Voyage.jsx";
+import Build from "./Build.jsx";
+import Footer from "./Footer.jsx";
+import ScrollRail from "./ScrollRail.jsx";
+import Journey from "./Journey.jsx";
+import { CV, mailLink } from "./contact.js";
+import { prefersReducedMotion } from "./motion.js";
+import { projects } from "./projects.js";
+import { Services } from "./Sections.jsx";
+import Certifications from "./Certifications.jsx";
+import { certTabs, certifications, orgLogos } from "./certs.jsx";
 
-const orgLogos = {
-    Coursera: (
-        <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
-            <circle cx="16" cy="16" r="16" fill="#0056D2" />
-            <path d="M16 8a8 8 0 100 16A8 8 0 0016 8zm0 2.5a5.5 5.5 0 110 11 5.5 5.5 0 010-11zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" fill="#fff" />
-        </svg>
-    ),
-    IBM: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#1F70C1" /><text x="4" y="22" fontFamily="Arial" fontWeight="900" fontSize="14" fill="white">IBM</text></svg>
-    ),
-    Google: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#fff" /><path d="M28 16.18c0-.63-.06-1.25-.16-1.84H16v3.48h6.72a5.74 5.74 0 01-2.49 3.77v3.13h4.03C26.6 22.63 28 19.65 28 16.18z" fill="#4285F4" /><path d="M16 28c3.38 0 6.22-1.12 8.29-3.04l-4.03-3.13c-1.12.75-2.55 1.19-4.26 1.19-3.27 0-6.04-2.21-7.03-5.18H4.84v3.23A12.98 12.98 0 0016 28z" fill="#34A853" /><path d="M8.97 17.84A7.8 7.8 0 018.56 16c0-.64.11-1.26.41-1.84V10.9H4.84A13 13 0 004 16c0 2.09.5 4.07 1.38 5.84l4.59-4z" fill="#FBBC05" /><path d="M16 10.02c1.84 0 3.5.63 4.8 1.87l3.6-3.6A12.96 12.96 0 0016 4 12.98 12.98 0 004.84 10.9l4.13 3.26C9.97 11.2 12.73 10.02 16 10.02z" fill="#EA4335" /></svg>
-    ),
-    Microsoft: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="15" height="15" x="1" y="1" fill="#F25022" /><rect width="15" height="15" x="17" y="1" fill="#7FBA00" /><rect width="15" height="15" x="1" y="17" fill="#00A4EF" /><rect width="15" height="15" x="17" y="17" fill="#FFB900" /></svg>
-    ),
-    Meta: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0866FF" /><path d="M7 20c0 2.2 1.1 3.5 2.9 3.5 1.4 0 2.2-.7 3.4-2.6l1.1-1.8.6 1c1.1 1.9 1.9 2.7 3.3 2.7 1.8 0 2.9-1.3 2.9-3.5 0-1.5-.7-2.7-2-3.6l-.7-.4.7-.5c1-.8 1.6-1.8 1.6-3 0-2.1-1.3-3.3-3.2-3.3-1.2 0-2 .5-3 2L16 12l-.6-1c-.9-1.5-1.8-2-3-2-1.9 0-3.2 1.2-3.2 3.3 0 1.2.6 2.2 1.6 3l.7.5-.7.4C9.5 17.2 7 18.3 7 20z" fill="white" /></svg>
-    ),
-    LearnQuest: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#FF6B35" /><text x="5" y="21" fontFamily="Arial" fontWeight="700" fontSize="11" fill="white">LQ</text></svg>
-    ),
-    Edureka: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#29A8E0" /><text x="4" y="21" fontFamily="Arial" fontWeight="700" fontSize="10" fill="white">edu</text></svg>
-    ),
-    EDUCBA: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1E3A5F" /><text x="3" y="20" fontFamily="Arial" fontWeight="700" fontSize="9" fill="#F5A623">EDU</text></svg>
-    ),
-    SkillUp: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6C3AC7" /><text x="3" y="21" fontFamily="Arial" fontWeight="700" fontSize="10" fill="white">SU</text></svg>
-    ),
-    Packt: (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#EB7035" /><text x="3" y="21" fontFamily="Arial" fontWeight="700" fontSize="9" fill="white">PKT</text></svg>
-    ),
-    "Johns Hopkins": (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#002D72" /><text x="5" y="21" fontFamily="Arial" fontWeight="700" fontSize="11" fill="#9E8A40">JH</text></svg>
-    ),
-    "Duke University": (
-        <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#003087" /><text x="3" y="21" fontFamily="Arial" fontWeight="700" fontSize="10" fill="#C84B12">Duke</text></svg>
-    ),
-};
-
-const defaultLogo = (
-    <svg width="18" height="18" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#222" /><text x="5" y="21" fontFamily="Arial" fontWeight="700" fontSize="11" fill="#aaa">?</text></svg>
-);
-
-// ─── Certifications : DEV en premier, DATA & CLOUD après ────────────────────
-const certifications = [
-    // Flutter (Dev)
-    { title: "Flutter et Dart : iOS, Android & Mobile", org: "IBM", date: "Nov 2025", category: "flutter", badge: "Mobile", url: "https://www.coursera.org/account/accomplishments/records/YSMCFTL77M6W" },
-    { title: "Notifications et publication d'applications", org: "SkillUp", date: "Nov 2025", category: "flutter", badge: "Mobile", url: "https://www.coursera.org/account/accomplishments/records/7KOK2KN2BYX4" },
-    { title: "Gestion avancée de l'UI et de l'état", org: "Packt", date: "Nov 2025", category: "flutter", badge: "Flutter", url: "https://www.coursera.org/account/accomplishments/records/QUF2Z3C3U23U" },
-    // Web (Dev)
-    { title: "Principes de conception UX", org: "Google", date: "Nov 2025", category: "web", badge: "UX/UI", url: "https://www.coursera.org/account/accomplishments/records/2KIF87JJK4S2" },
-    { title: "Conception d'interfaces UI/UX", org: "IBM", date: "Nov 2025", category: "web", badge: "Design", url: "https://www.coursera.org/account/accomplishments/records/91FAMH0J96G7" },
-    { title: "Introduction au développement web", org: "Microsoft", date: "Nov 2025", category: "web", badge: "Web", url: "https://www.coursera.org/account/accomplishments/records/EQ6K7AJ8RCYZ" },
-    { title: "Introduction à FastAPI", org: "Duke University", date: "Nov 2025", category: "web", badge: "Backend", url: "https://www.coursera.org/account/accomplishments/records/6HZ5OE8E7OAV" },
-    { title: "Introduction à CSS3", org: "Johns Hopkins", date: "Nov 2025", category: "web", badge: "Frontend", url: "https://www.coursera.org/account/accomplishments/records/3DK1ZKHBPO43" },
-    // Java (Dev)
-    { title: "Spring Framework pour Java", org: "SkillUp", date: "Nov 2025", category: "java", badge: "Backend", url: "https://www.coursera.org/account/accomplishments/records/C8ZAICLR4OP7" },
-    { title: "Spring MVC, Spring Boot et REST", org: "LearnQuest", date: "Nov 2025", category: "java", badge: "Java", url: "https://www.coursera.org/account/accomplishments/records/57DQ2Y13GZEZ" },
-    // SQL (Data)
-    { title: "Joints SQL", org: "Coursera", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/L3F7102BB09G" },
-    { title: "Bases de données et SQL pour la science des données", org: "IBM", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/O67Q78EDCJ6L" },
-    { title: "Comprendre la syntaxe SQL de base", org: "Coursera", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/ISGDE4U9RNQQ" },
-    { title: "Analyse de données avec SQL", org: "Coursera", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/MKKZXZJ9WFNT" },
-    { title: "Fondations SQL", org: "Microsoft", date: "Nov 2025", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/O37T7NBNHQG9" },
-    // PySpark (Data)
-    { title: "Analyse de données avec PySpark", org: "Coursera", date: "Apr 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/Q8CG52OJ6KRJ" },
-    { title: "Introduction à PySpark", org: "Edureka", date: "Apr 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/MQREA033HWI3" },
-    { title: "Prédiction de l'admission avec PySpark ML", org: "Coursera", date: "Feb 2026", category: "pyspark", badge: "ML", url: "https://www.coursera.org/account/accomplishments/records/Q4M9M3HVR5YU" },
-    { title: "PySpark & Python : Guide pratique", org: "EDUCBA", date: "Feb 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/9KUQA9QYH7FS" },
-    { title: "Fondations PySpark", org: "Coursera", date: "Feb 2026", category: "pyspark", badge: "Data", url: "https://www.coursera.org/account/accomplishments/records/1G8YM43NJCAO" },
-    // Cloud & Data Infra
-    { title: "Fondements de la base de données Oracle", org: "LearnQuest", date: "Apr 2026", category: "cloud", badge: "Database", url: "https://www.coursera.org/account/accomplishments/records/SIF9HZJYXQJK" },
-    { title: "Microsoft Azure SQL", org: "Microsoft", date: "Apr 2026", category: "cloud", badge: "Cloud", url: "https://www.coursera.org/account/accomplishments/records/7GJA7ZOMXM0I" },
-    { title: "Introduction au génie logiciel", org: "IBM", date: "Nov 2025", category: "cloud", badge: "Software", url: "https://www.coursera.org/account/accomplishments/records/NNGWRYNINLR3" },
-    { title: "Créez votre premier programme Python", org: "Coursera", date: "Nov 2025", category: "cloud", badge: "Python", url: "https://www.coursera.org/account/accomplishments/records/L080KBTRNY2X" },
-    { title: "Introduction au développement Android", org: "Meta", date: "Nov 2025", category: "cloud", badge: "Mobile", url: "https://www.coursera.org/account/accomplishments/records/7UB2GXHKMNEA" },
-];
-
-const filterTabs = [
-    { label: "Tout (25)", value: "all" },
-    { label: "Flutter (3)", value: "flutter" },
-    { label: "Développement Web (5)", value: "web" },
-    { label: "Java (2)", value: "java" },
-    { label: "SQL (5)", value: "sql" },
-    { label: "PySpark (5)", value: "pyspark" },
-    { label: "Cloud (5)", value: "cloud" },
-];
+const GITHUB = "https://github.com/fresnel2006";
 
 // ─── SVG inline réutilisables ────────────────────────────────────────────────
 
@@ -119,24 +31,23 @@ const PySparkSvg = ({ className }) => (
     </svg>
 );
 
-// Logo Pandas — logo officiel chargé directement depuis le SVG source de devicon
+// Pandas en deux tons, comme le vrai logo
 const PandasSvg = ({ className }) => (
-    <img
-        src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.18.0/icons/pandas/pandas-original.svg"
-        alt="Pandas"
-        className={className}
-    />
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#fff" d="M16.922 0h2.623v18.104h-2.623zM12.796 5.903h2.623v5.446h-2.623zM12.796 17.1h2.623v5.446h-2.623zM4.456 5.896h2.622V24H4.455zM8.669 12.606h2.623v5.447H8.67zM8.669 1.419h2.623v5.446H8.67z" />
+        <path fill="#ffca00" d="M8.669 8.455h2.623v2.57H8.67z" />
+        <path fill="#e70488" d="M12.796 12.94h2.623v2.57h-2.623z" />
+    </svg>
 );
 
-// Devicon n'a pas de "supabase-plain" (icône carrée seule), uniquement un wordmark.
-// On utilise donc un SVG inline (logo éclair Supabase) pour garantir l'affichage.
+// Le logo éclair de Supabase
 const SupabaseSvg = ({ className }) => (
     <svg className={className} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M13.5 2 4 14.5h7.2L10.5 22 20 9.5h-7.2L13.5 2z" fill="#3ECF8E" />
     </svg>
 );
 
-// L'icône devicon de Figma est d'une seule couleur : on garde le logo officiel multicolore.
+// Le logo officiel de Figma, dans ses cinq couleurs
 const FigmaSvg = ({ className }) => (
     <svg className={className} viewBox="0 0 38 57" xmlns="http://www.w3.org/2000/svg">
         <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z" fill="#1ABCFE" />
@@ -147,27 +58,68 @@ const FigmaSvg = ({ className }) => (
     </svg>
 );
 
+// ─── Mes technos : une seule source pour l'icône, le nom et la couleur ───────
+// DÉVELOPPEMENT en premier, DATA & CLOUD après. level : seulement là où il est affiché.
+const tech = {
+    Flutter: { cls: styles.textFlutter, icon: "flutter", level: "80%" },
+    React: { cls: styles.textReact, icon: "react", level: "60%" },
+    HTML5: { cls: styles.textHtml, icon: "html", level: "70%" },
+    CSS3: { cls: styles.textCss, icon: "css", level: "70%" },
+    "Spring Boot": { cls: styles.textSpring, icon: "spring", level: "60%" },
+    FastAPI: { cls: styles.textFastapi, icon: "fastapi", level: "30%" },
+    Java: { cls: styles.textJava, icon: "java" },
+    Laravel: { cls: styles.textLaravel, icon: "laravel" },
+    PHP: { cls: styles.textPhp, icon: "php" },
+    Figma: { cls: styles.textFigma, Svg: FigmaSvg },
+    WordPress: { cls: styles.textWordpress, icon: "wordpress" },
+    Git: { cls: styles.textGit, icon: "git" },
+    PySpark: { cls: styles.textPyspark, Svg: PySparkSvg, level: "70%" },
+    Pandas: { cls: styles.textPandas, Svg: PandasSvg, level: "70%" },
+    SQL: { cls: styles.textSql, icon: "postgresql", level: "70%" },
+    Supabase: { cls: styles.textSupabase, Svg: SupabaseSvg },
+    PostgreSQL: { cls: styles.textSql, icon: "postgresql" },
+    Firebase: { cls: styles.textFirebase, icon: "firebase" },
+    Python: { cls: styles.textPython, icon: "python" },
+};
+
+const shelf = [
+    "Flutter", "React", "HTML5", "CSS3", "Spring Boot", "FastAPI", "Java", "Laravel", "PHP", "Figma", "WordPress", "Git",
+    "PySpark", "Pandas", "Supabase", "PostgreSQL", "Firebase", "Python",
+];
+
+const skillBlocks = [
+    {
+        title: "Développement",
+        levels: ["Flutter", "HTML5", "CSS3", "React", "Spring Boot", "FastAPI"],
+        tools: ["Laravel", "PHP", "WordPress", "Figma"],
+    },
+    {
+        title: "Data & Cloud",
+        levels: ["PySpark", "Pandas", "SQL"],
+        tools: ["Supabase", "Firebase", "Git"],
+    },
+];
+
 // ─── Composant Navbar ────────────────────────────────────────────────────────
 
 function Navbar() {
     return (
         <header className={styles.navbar}>
             <div className={styles.navContainer}>
-                <div className={styles.navLogo}>
-                    <div className={styles.avatarPlaceholder}>TA</div>
-                    <span className={styles.logoText}>Traore Ange Fresnel</span>
-                </div>
+                <a href="#about" className={styles.navLogo} aria-label="TRAORE Ange Fresnel, haut de la page">
+                    <Logo className={styles.logoMark} />
+                    <span className={styles.logoText}>TRAORE Ange Fresnel</span>
+                </a>
                 <nav className={styles.navLinks}>
                     <a href="#about" className={styles.navLinkHidden}>À propos</a>
-                    <a href="#skills" className={styles.navLinkHidden}>Compétences</a>
-                    <a href="#featured" className={styles.navLinkHidden}>Projets</a>
-                    <a href="#interfaces" className={styles.navLinkHidden}>Interfaces</a>
-                    <a href="#certifications" className={styles.navLinkHidden}>Certifications</a>
                     <a href="#experience" className={styles.navLinkHidden}>Expérience</a>
-                    <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnGithub}>
-                        <i className="devicon-github-original"></i> GitHub
+                    <a href="#visite" className={styles.navLinkHidden}>Projets</a>
+                    <a href="#skills" className={styles.navLinkHidden}>Compétences</a>
+                    <a href="#certifications" className={styles.navLinkHidden}>Certifications</a>
+                    <a href={GITHUB} target="_blank" rel="noreferrer" className={styles.btnGithub}>
+                        <Icon name="github" /> GitHub
                     </a>
-                    <ContactLink className={styles.btnPrimarySm} />
+                    <a {...mailLink()} className={styles.btnPrimarySm}>Me contacter</a>
                 </nav>
             </div>
         </header>
@@ -176,116 +128,94 @@ function Navbar() {
 
 // ─── Composant Hero ──────────────────────────────────────────────────────────
 
-// Sur ordinateur, un nouveau message s'ouvre dans Gmail. Sur téléphone, c'est l'application de mail.
-const EMAIL = "traoreangefresnel@gmail.com";
-const SUBJECT = encodeURIComponent("Contact depuis votre portfolio dev");
-
-function ContactLink({ className }) {
-    const gmail = window.matchMedia("(pointer: fine)").matches;
-    return gmail ? (
-        <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}&su=${SUBJECT}`} target="_blank" rel="noreferrer" className={className}>Me contacter</a>
-    ) : (
-        <a href={`mailto:${EMAIL}?subject=${SUBJECT}`} className={className}>Me contacter</a>
-    );
-}
-
-// ─── Composant Hero ──────────────────────────────────────────────────────────
-
 function Hero({ ready, intro }) {
-    // Chaque icône a maintenant un label utilisé pour l'info-bulle au survol
-    const devIcons = [
-        { label: "Flutter", cls: styles.textFlutter, icon: "devicon-flutter-plain" },
-        { label: "React", cls: styles.textReact, icon: "devicon-react-original" },
-        { label: "HTML5", cls: styles.textHtml, icon: "devicon-html5-plain" },
-        { label: "CSS3", cls: styles.textCss, icon: "devicon-css3-plain" },
-        { label: "Spring Boot", cls: styles.textSpring, icon: "devicon-spring-plain" },
-        { label: "FastAPI", cls: styles.textFastapi, icon: "devicon-fastapi-plain" },
-        { label: "Java", cls: styles.textJava, icon: "devicon-java-plain" },
-        { label: "Laravel", cls: styles.textLaravel, icon: "devicon-laravel-original" },
-        { label: "PHP", cls: styles.textPhp, icon: "devicon-php-plain" },
-        { label: "Figma", cls: styles.textFigma, Svg: FigmaSvg },
-        { label: "WordPress", cls: styles.textWordpress, icon: "devicon-wordpress-plain" },
-        { label: "Git", cls: styles.textGit, icon: "devicon-git-plain" },
-    ];
+    const titleRef = useRef(null);
 
-    const dataIcons = [
-        { label: "PostgreSQL", cls: styles.textSql, icon: "devicon-postgresql-plain" },
-        { label: "Firebase", cls: styles.textFirebase, icon: "devicon-firebase-plain" },
-        { label: "Python", cls: styles.textPython, icon: "devicon-python-plain" },
-    ];
+    // Les anneaux de lumière du titre suivent la souris
+    useEffect(() => {
+        let raf = 0;
+        const onMove = (e) => {
+            if (raf || e.pointerType === "touch") return;
+            raf = requestAnimationFrame(() => {
+                raf = 0;
+                const el = titleRef.current, box = el?.getBoundingClientRect();
+                if (!box || box.bottom < 0) return;
+                el.style.setProperty("--x", `${Math.round(e.clientX - box.left - box.width / 2)}px`);
+                el.style.setProperty("--y", `${Math.round(e.clientY - box.top - box.height / 2)}px`);
+            });
+        };
+        window.addEventListener("pointermove", onMove, { passive: true });
+        return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", onMove); };
+    }, []);
 
     return (
         <section id="about" className={`${styles.heroSection} ${ready ? styles.heroReady : ""}`}>
             <div className={styles.heroContainer}>
-                <div className={styles.heroInfo}>
+                <div>
                     <div className={styles.heroBadges}>
                         <div className={styles.badgeStatus}>
                             <span className={styles.statusDot}></span>
                             Disponible pour stages & projets
                         </div>
-                        <a href="#featured" className={styles.badgeNew}>
+                        <a href="#visite" className={styles.badgeNew}>
                             <span>Nouveau</span> GVIP est en ligne →
                         </a>
                     </div>
-                    <span className={styles.monoLabel}>{"// web · mobile · data — Abidjan"}</span>
-                    <h1 className={styles.heroTitle}>
-                        <span className={styles.heroLine}><SplitText text="Développeur" delay={0.1} /></span>
-                        <span className={`${styles.heroLine} ${styles.heroAccent}`}><SplitText text="Fullstack" delay={0.5} /></span>
+                    <span className={styles.monoLabel}>{"// web · mobile · data - Abidjan"}</span>
+                    <h1 ref={titleRef} className={styles.heroTitle}>
+                        <span className={styles.heroLine}><SplitText text="Développeur" delay={0} step={0.018} /></span>
+                        <span className={`${styles.heroLine} ${styles.heroAccent}`}><SplitText text="Fullstack" delay={0.1} step={0.018} /></span>
+                        <span className={styles.titleLight} aria-hidden="true" />
                     </h1>
                     <p className={styles.heroDescription}>
                         Passionné par le développement, je suis en formation en informatique et je
-                        construis des applications web et mobiles complètes des interfaces
+                        construis des applications web et mobiles complètes, des interfaces
                         soignées avec React et Flutter jusqu'aux API robustes avec Spring Boot
-                        et FastAPI.<br /><br />
-                        Je connecte ces applications à des bases de données et services cloud
-                        (Firebase, Supabase, PostgreSQL) pour livrer des produits fonctionnels
-                        de bout en bout, et j'aime aussi structurer et exploiter la donnée
-                        quand un projet le demande (SQL, PySpark, Pandas).<br /><br />
-                        Curieux, rigoureux et motivé, je continue d'apprendre chaque jour
-                        pour maîtriser web, mobile et backend, et construire des solutions
-                        qui servent vraiment les gens.
+                        et FastAPI.
                     </p>
                     <div className={styles.heroActions}>
-                        <a href="#featured" className={styles.btnSecondary}>Voir mes projets</a>
-                        <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnPrimary}>
+                        <a href={CV} download className={styles.btnPrimary}>
+                            <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 3v13m0 0 5.5-5.5M12 16l-5.5-5.5M4 21h16" />
+                            </svg>
+                            Télécharger mon CV
+                        </a>
+                        <a href="#visite" className={styles.btnSecondary}>Voir mes projets</a>
+                        <a href={GITHUB} target="_blank" rel="noreferrer" className={styles.btnSecondary}>
                             Voir GitHub
                             <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                             </svg>
                         </a>
                     </div>
-                    {/* Tech shelf : DEV en premier, DATA & CLOUD après — survol = info-bulle avec le nom */}
-                    <div className={styles.miniTechShelf}>
-                        {devIcons.map(({ cls, icon, label, Svg }) => (
-                            <div key={label} className={`${styles.shelfIcon} ${cls}`} data-tooltip={label} title={label}>
-                                {Svg ? <Svg className={styles.shelfSvgIcon} /> : <i className={icon}></i>}
-                            </div>
-                        ))}
-                        <div className={`${styles.shelfIcon} ${styles.textPyspark}`} data-tooltip="PySpark" title="PySpark">
-                            <PySparkSvg className={styles.shelfSvgIcon} />
-                        </div>
-                        <div className={`${styles.shelfIcon} ${styles.textPandas}`} data-tooltip="Pandas" title="Pandas">
-                            <PandasSvg className={styles.shelfSvgIcon} />
-                        </div>
-                        <div className={`${styles.shelfIcon} ${styles.textSupabase}`} data-tooltip="Supabase" title="Supabase">
-                            <SupabaseSvg className={styles.shelfSvgIcon} />
-                        </div>
-                        {dataIcons.map(({ cls, icon, label }) => (
-                            <div key={icon} className={`${styles.shelfIcon} ${cls}`} data-tooltip={label} title={label}>
-                                <i className={icon}></i>
-                            </div>
-                        ))}
-                    </div>
                 </div>
                 <div className={styles.heroImageWrapper}>
-                    {/* Badge accroché à son cordon : on peut le tirer et le retourner */}
-                    <Badge photo={photo} intro={intro} />
-                    <a href="/CV_Ange_Fresnel_TRAORE_Data.pdf" download className={`${styles.btnPrimary} ${styles.btnCv}`}>
-                        <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 3v13m0 0 5.5-5.5M12 16l-5.5-5.5M4 21h16" />
-                        </svg>
-                        Télécharger mon CV
-                    </a>
+                    {/* Portrait accroché à un cordon : la photo passe en vert au survol */}
+                    <Badge photo={portrait} intro={intro} />
+                </div>
+                <div className={styles.heroMore}>
+                    <p>
+                        Je connecte ces applications à des bases de données et services cloud
+                        (Firebase, Supabase, PostgreSQL) pour livrer des produits fonctionnels
+                        de bout en bout, et j'aime aussi structurer et exploiter la donnée
+                        quand un projet le demande (SQL, PySpark, Pandas).
+                    </p>
+                    <p>
+                        Curieux, rigoureux et motivé, je continue d'apprendre chaque jour
+                        pour maîtriser web, mobile et backend, et construire des solutions
+                        qui servent vraiment les gens.
+                    </p>
+                    {/* Étagère technos : chaque icône affiche son nom au survol */}
+                    <div className={styles.miniTechShelf}>
+                        {shelf.map((label) => {
+                            const { cls, icon, Svg } = tech[label];
+                            return (
+                                <div key={label} className={`${styles.shelfIcon} ${cls}`} data-tooltip={label}>
+                                    {Svg ? <Svg className={styles.shelfSvgIcon} /> : <Icon name={icon} />}
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
         </section>
@@ -294,231 +224,36 @@ function Hero({ ready, intro }) {
 
 // ─── Composant Skills ────────────────────────────────────────────────────────
 
+const TechMark = ({ name }) => {
+    const { cls, icon, Svg } = tech[name];
+    return Svg ? <Svg className={styles.techSvgIcon} /> : <Icon name={icon} className={cls} />;
+};
+
 function Skills() {
-    // ── Bloc DÉVELOPPEMENT ──
-    const devSkills = [
-        { label: "Flutter", iconCls: "devicon-flutter-plain", colorCls: styles.textFlutter, level: "80%" },
-        { label: "HTML5", iconCls: "devicon-html5-plain", colorCls: styles.textHtml, level: "70%" },
-        { label: "CSS3", iconCls: "devicon-css3-plain", colorCls: styles.textCss, level: "70%" },
-        { label: "React", iconCls: "devicon-react-original", colorCls: styles.textReact, level: "60%" },
-        { label: "Spring Boot", iconCls: "devicon-spring-plain", colorCls: styles.textSpring, level: "60%" },
-        { label: "FastAPI", iconCls: "devicon-fastapi-plain", colorCls: styles.textFastapi, level: "30%" },
-    ];
-    const devTools = [
-        { label: "Laravel", iconCls: "devicon-laravel-original", colorCls: styles.textLaravel },
-        { label: "JEE", iconCls: "devicon-java-plain", colorCls: styles.textJava },
-        { label: "PHP", iconCls: "devicon-php-plain", colorCls: styles.textPhp },
-        { label: "WordPress", iconCls: "devicon-wordpress-plain", colorCls: styles.textWordpress },
-        { label: "Figma", Svg: FigmaSvg },
-    ];
-
-    // ── Bloc DATA & CLOUD ──
-    const dataSkills = [
-        { label: "SQL", iconCls: "devicon-postgresql-plain", colorCls: styles.textSql, level: "70%" },
-    ];
-    const dataTools = [
-        { label: "Firebase", iconCls: "devicon-firebase-plain", colorCls: styles.textFirebase },
-        { label: "Git", iconCls: "devicon-git-plain", colorCls: styles.textGit },
-    ];
-
     return (
         <section id="skills" className={styles.sectionTech}>
-            <div className={`${styles.sectionHeader}`}>
+            <div className={styles.sectionHeader}>
                 <span className={styles.sectionTag}>Expertise</span>
                 <h2 className={styles.sectionTitle}>Compétences & Technologies</h2>
                 <p className={styles.sectionSubtitle}>Niveau de maîtrise théorique et pratique basé sur mes projets.</p>
             </div>
             <div className={styles.skillsWrapper}>
-
-                {/* ═══ BLOC DÉVELOPPEMENT ═══ */}
-                <div className={styles.skillsCategory}>
-                    <h3>Développement</h3>
-                    <div className={styles.badgeGrid}>
-                        {devSkills.map(({ label, iconCls, colorCls, level }) => (
-                            <div key={label} className={styles.techBadgePro}>
-                                <div className={styles.badgeMain}>
-                                    <i className={`${iconCls} ${colorCls}`}></i>
-                                    {label}
+                {skillBlocks.map(({ title, levels, tools }, i) => (
+                    <div key={title} className={`${styles.skillsCategory} ${i ? styles.mt12 : ""}`}>
+                        <h3>{title}</h3>
+                        <div className={styles.badgeGrid}>
+                            {levels.map((name) => (
+                                <div key={name} className={styles.techBadgePro}>
+                                    <div className={styles.badgeMain}><TechMark name={name} />{name}</div>
+                                    <span className={`${styles.techLevel} ${tech[name].cls}`}>{tech[name].level}</span>
                                 </div>
-                                <span className={`${styles.techLevel} ${colorCls}`}>{level}</span>
-                            </div>
-                        ))}
-                    </div>
-                    <div className={`${styles.badgeGridSimple} ${styles.mt12}`}>
-                        {devTools.map(({ label, iconCls, colorCls, Svg }) => (
-                            <div key={label} className={styles.techBadgeSimple}>
-                                {Svg ? <Svg className={styles.techSvgIcon} /> : <i className={`${iconCls} ${colorCls}`}></i>}
-                                {label}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* ═══ BLOC DATA & CLOUD ═══ */}
-                <div className={`${styles.skillsCategory} ${styles.mt12}`}>
-                    <h3>Data & Cloud</h3>
-                    <div className={styles.badgeGrid}>
-                        <div className={styles.techBadgePro}>
-                            <div className={styles.badgeMain}>
-                                <PySparkSvg className={styles.techSvgIcon} />
-                                PySpark
-                            </div>
-                            <span className={`${styles.techLevel} ${styles.textPyspark}`}>70%</span>
+                            ))}
                         </div>
-                        <div className={styles.techBadgePro}>
-                            <div className={styles.badgeMain}>
-                                <PandasSvg className={styles.techSvgIcon} />
-                                Pandas
-                            </div>
-                            <span className={`${styles.techLevel} ${styles.textPandas}`}>70%</span>
-                        </div>
-                        {dataSkills.map(({ label, iconCls, colorCls, level }) => (
-                            <div key={label} className={styles.techBadgePro}>
-                                <div className={styles.badgeMain}>
-                                    <i className={`${iconCls} ${colorCls}`}></i>
-                                    {label}
-                                </div>
-                                <span className={`${styles.techLevel} ${colorCls}`}>{level}</span>
-                            </div>
-                        ))}
-                    </div>
-                    <div className={`${styles.badgeGridSimple} ${styles.mt12}`}>
-                        <div className={styles.techBadgeSimple}>
-                            <SupabaseSvg className={styles.techSvgIcon} />
-                            Supabase
-                        </div>
-                        {dataTools.map(({ label, iconCls, colorCls }) => (
-                            <div key={label} className={styles.techBadgeSimple}>
-                                <i className={`${iconCls} ${colorCls}`}></i>
-                                {label}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-            </div>
-        </section>
-    );
-}
-
-// ─── Composant FeaturedProject (projet récent : GVIP) ────────────────────────
-
-const GVIP_URL = "https://govip-web-site.vercel.app";
-const GVIP_REPO = "https://github.com/fresnel2006/govip-web-site";
-
-function FeaturedProject() {
-    const [frameLoaded, setFrameLoaded] = useState(false);
-    const espaces = [
-        { icon: "fa-solid fa-calendar-check", title: "Espace client", text: "Réservation d'un créneau de dépôt ou de retrait, suivi et modification du rendez-vous." },
-        { icon: "fa-solid fa-truck-fast", title: "Espace partenaire", text: "Les compagnies de transport gèrent leurs rendez-vous et leur activité." },
-        { icon: "fa-solid fa-user-shield", title: "Espace administrateur", text: "Gestion des compagnies partenaires et suivi global de l'activité." },
-        { icon: "fa-solid fa-chart-line", title: "Tableau des risques", text: "Dashboard alimenté par une API FastAPI externe pour anticiper les incidents." },
-    ];
-
-    const architecture = [
-        { label: "React + Vite", sub: "Interface", icon: "devicon-react-original", cls: styles.textReact },
-        { label: "Firebase", sub: "Auth · Realtime DB · Storage", icon: "devicon-firebase-plain", cls: styles.textFirebase },
-        { label: "Cloud Functions", sub: "E-mails de notification", icon: "fa-solid fa-envelope", cls: styles.textGit },
-        { label: "FastAPI", sub: "Analyse des risques", icon: "devicon-fastapi-plain", cls: styles.textFastapi },
-    ];
-
-    return (
-        <section id="featured" className={styles.sectionFeatured}>
-            <div className={styles.sectionHeader}>
-                <span className={styles.sectionTag}>Projet récent</span>
-                <h2 className={styles.sectionTitle}>GVIP : rendez-vous colis Côte d'Ivoire ⇄ France</h2>
-                <p className={styles.sectionSubtitle}>
-                    Une plateforme web complète, en production, qui organise le dépôt et la
-                    récupération de colis entre Abidjan et la France.
-                </p>
-            </div>
-
-            <div className={`${styles.featuredCard} ${styles.reveal}`}>
-                {/* Aperçu en direct du site dans une fenêtre de navigateur */}
-                <a href={GVIP_URL} target="_blank" rel="noreferrer" className={styles.browserFrame} aria-label="Ouvrir GVIP en direct">
-                    <div className={styles.browserBar}>
-                        <span className={styles.browserDots}><i /><i /><i /></span>
-                        <span className={styles.browserUrl}>
-                            <i className="fa-solid fa-lock"></i> govip-web-site.vercel.app
-                        </span>
-                        <span className={styles.liveBadge}><span className={styles.statusDot}></span>En ligne</span>
-                    </div>
-                    {/* La capture sert seulement pendant le chargement : elle disparaît une fois le site affiché */}
-                    <div className={styles.browserViewport} style={frameLoaded ? undefined : { backgroundImage: `url(${gvipImg})` }}>
-                        <iframe
-                            src={GVIP_URL}
-                            title="Aperçu de GVIP"
-                            loading="lazy"
-                            tabIndex={-1}
-                            sandbox="allow-scripts allow-same-origin"
-                            referrerPolicy="no-referrer"
-                            className={frameLoaded ? styles.frameLoaded : ""}
-                            onLoad={() => setFrameLoaded(true)}
-                        />
-                        <div className={styles.browserOverlay}>
-                            <span>Ouvrir le site <i className="fa-solid fa-arrow-up-right-from-square"></i></span>
+                        <div className={`${styles.badgeGridSimple} ${styles.mt12}`}>
+                            {tools.map((name) => <div key={name} className={styles.techBadgeSimple}><TechMark name={name} />{name}</div>)}
                         </div>
                     </div>
-                </a>
-
-                <div className={styles.featuredBody}>
-                    <div className={styles.featuredIntro}>
-                        <h3>Le problème</h3>
-                        <p>
-                            Envoyer un colis entre la Côte d'Ivoire et la France, c'est souvent des
-                            files d'attente, des appels et des messages WhatsApp pour savoir quand
-                            passer. GVIP remplace tout ça par une prise de rendez-vous en ligne,
-                            avec des notifications par e-mail à chaque étape.
-                        </p>
-                        <div className={styles.featuredActions}>
-                            <a href={GVIP_URL} target="_blank" rel="noreferrer" className={styles.btnPrimary}>
-                                Voir le site en direct
-                                <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                                </svg>
-                            </a>
-                            <a href={GVIP_REPO} target="_blank" rel="noreferrer" className={styles.btnSecondary}>
-                                <i className="devicon-github-original"></i> Code source
-                            </a>
-                        </div>
-                    </div>
-
-                    <div className={styles.espacesGrid}>
-                        {espaces.map(({ icon, title, text }) => (
-                            <div key={title} className={styles.espaceItem}>
-                                <i className={icon}></i>
-                                <div>
-                                    <h4>{title}</h4>
-                                    <p>{text}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Architecture technique */}
-                <div className={styles.archWrapper}>
-                    <span className={styles.archLabel}>Architecture</span>
-                    <div className={styles.archFlow}>
-                        {architecture.map(({ label, sub, icon, cls }, idx) => (
-                            <div key={label} className={styles.archStep}>
-                                <div className={styles.archNode}>
-                                    <i className={`${icon} ${cls}`}></i>
-                                    <div>
-                                        <strong>{label}</strong>
-                                        <span>{sub}</span>
-                                    </div>
-                                </div>
-                                {idx < architecture.length - 1 && <span className={styles.archArrow}>→</span>}
-                            </div>
-                        ))}
-                    </div>
-                    <div className={styles.featuredStats}>
-                        <div><strong>4</strong><span>espaces utilisateurs</span></div>
-                        <div><strong>2</strong><span>pays reliés</span></div>
-                        <div><strong>100%</strong><span>déployé sur Vercel</span></div>
-                    </div>
-                </div>
+                ))}
             </div>
         </section>
     );
@@ -526,298 +261,148 @@ function FeaturedProject() {
 
 // ─── Composant Projects ──────────────────────────────────────────────────────
 
-const GH = "https://github.com/fresnel2006";
-
-const projects = [
-    {
-        title: "Gestion de production industrielle",
-        category: "web",
-        badge: "Projet Agile ESATIC",
-        text: "Application de gestion d'usine : ateliers, lignes et lots de production, opérateurs et équipes, machines, maintenances, incidents, stock de pièces et fournisseurs. Accès par rôles et tableau de bord.",
-        tags: ["React", "FastAPI", "SQLAlchemy", "Supabase"],
-        links: [
-            { label: "Frontend", url: `${GH}/usine_frontend` },
-            { label: "Backend", url: `${GH}/usine_backend` },
-        ],
-        icon: "fa-solid fa-industry",
-        visual: styles.visualUsine,
-    },
-    {
-        title: "ESATIC Évaluations",
-        category: "web",
-        badge: "En ligne",
-        text: "Plateforme d'examens et de devoirs en ligne de l'ESATIC : les étudiants composent sur ordinateur, les enseignants créent et corrigent, les surveillants suivent les sessions. Exécution de code C, JavaScript, Python et SQL dans le navigateur.",
-        tags: ["React", "Vite", "Monaco Editor", "Vercel"],
-        links: [
-            { label: "Voir en ligne", url: "https://esatic-nu.vercel.app", live: true },
-            { label: "GitHub", url: `${GH}/ESATIC` },
-        ],
-        img: esaticImg,
-        cover: true,
-        bg: "#ffffff",
-    },
-    {
-        title: "StarPole : entraide de quartier",
-        category: "mobile",
-        badge: "Projet ESATIC",
-        text: "Application mobile pour Abidjan : alertes d'urgence aux voisins, carte, messagerie, appels et notation des aidants. Connexion par code e-mail et notifications push via une API FastAPI. Version web synchronisée avec l'appli, et console d'administration : tableau de bord, modération des alertes, carte Mapbox, export CSV.",
-        tags: ["Flutter", "Firebase", "FastAPI", "React"],
-        links: [
-            { label: "Appli", url: `${GH}/Starpole` },
-            { label: "API", url: `${GH}/starpole_backend` },
-            { label: "Site web en ligne", url: "https://starpole-web.web.app", live: true },
-            { label: "Console admin", url: `${GH}/starpole_frontend` },
-        ],
-        img: starpoleImg,
-        bg: "#fdf3f3",
-    },
-    {
-        title: "Kiyotaka's Food",
-        category: "mobile",
-        badge: "Écosystème complet",
-        text: "Commande de repas pour les étudiants de mon école, sans file d'attente. Une appli étudiants, un gestionnaire de commandes en temps réel pour la cuisine et une API FastAPI.",
-        tags: ["Flutter", "Supabase", "FastAPI", "MySQL"],
-        links: [
-            { label: "Appli", url: `${GH}/kiyotaka-s-food` },
-            { label: "Gestionnaire", url: `${GH}/gestionnaire-des-commandes-kiyotaka-s-food` },
-            { label: "API", url: `${GH}/kiyotaka_s_food_api` },
-        ],
-        img: kiyotakaImg,
-        cover: true,
-        bg: "#ffffff",
-    },
-    {
-        title: "EcoSmart : gestion des déchets",
-        category: "mobile",
-        badge: "Hackathon 2026",
-        text: "Les citoyens d'Abidjan signalent les déchets sur une carte Mapbox, avec des zones classées par urgence et des badges. Une seconde appli guide les conducteurs de collecte.",
-        tags: ["Flutter", "Mapbox", "FastAPI", "MySQL"],
-        links: [
-            { label: "Citoyens", url: `${GH}/gestion_dechets_utilisateurs` },
-            { label: "Conducteurs", url: `${GH}/gestion_dechets_conducteur` },
-            { label: "API", url: `${GH}/api_gestion_dechets` },
-        ],
-        img: ecosmartImg,
-        cover: true,
-        bg: "#3f8f3c",
-    },
-    {
-        title: "Traducteur Français → Baoulé",
-        category: "mobile",
-        badge: "Langue ivoirienne",
-        text: "Application mobile qui traduit des mots et expressions du français vers le baoulé, une langue parlée en Côte d'Ivoire.",
-        tags: ["Flutter", "Supabase", "Dart"],
-        links: [{ label: "GitHub", url: `${GH}/traducteur-de-langue` }],
-        img: traducteurImg,
-        bg: "#eef2fb",
-    },
-    {
-        title: "AllonsBara : trouver un répétiteur",
-        category: "mobile",
-        badge: "Géolocalisation",
-        text: "Mise en relation avec des répétiteurs près de chez soi : profils, recherche, carte Mapbox avec géolocalisation et messagerie.",
-        tags: ["Flutter", "Mapbox", "Geolocator"],
-        links: [{ label: "GitHub", url: `${GH}/AllonsBara` }],
-        img: allonsbaraImg,
-        bg: "#f4f7fa",
-    },
-    {
-        title: "Cacao ivoirien & déforestation",
-        category: "data",
-        badge: "Analyse",
-        text: "Analyse du dataset Trase (38 Mo) sur les exportations de cacao : départements, coopératives, exportateurs et déforestation liée. Requêtes SQL directement sur le CSV avec DuckDB.",
-        tags: ["Python", "DuckDB", "Pandas", "SQL"],
-        links: [{ label: "GitHub", url: `${GH}/analyse-cacao-cote-divoire` }],
-        icon: "fa-solid fa-seedling",
-        visual: styles.visualCacao,
-    },
-    {
-        title: "Nettoyage de données réelles",
-        category: "data",
-        badge: "Data cleaning",
-        text: "Série de pipelines de nettoyage : ventes Nike et StockX, dépenses finance et données RH, consoles de jeux vidéo. Normalisation, dédoublonnage, typage et requêtes SQL.",
-        tags: ["Pandas", "PySpark", "DuckDB"],
-        links: [
-            { label: "Finance & RH", url: `${GH}/nettoyage-finance-rh` },
-            { label: "Nike", url: `${GH}/nettoyage-ventes-nike` },
-            { label: "StockX", url: `${GH}/nettoyage-donnees-stockx` },
-        ],
-        icon: "fa-solid fa-broom",
-        visual: styles.visualData,
-    },
-];
-
-const projectTabs = [
-    { label: "Tout", value: "all" },
-    { label: "Web", value: "web" },
-    { label: "Mobile", value: "mobile" },
-    { label: "Data", value: "data" },
-];
-
 const categoryLabels = { web: "Web", mobile: "Mobile", data: "Data" };
+const projectTabs = [["Tout", "all"], ...Object.entries(categoryLabels).map(([value, label]) => [label, value])];
+const inTab = (value) => (value === "all" ? projects : projects.filter((p) => p.category === value));
+const inScene = projects.filter((p) => p.screen);
+const BESIDE = "(min-width: 1040px)"; // le détail est à côté de la liste, comme dans le CSS
 
-function Projects() {
+// Le site en direct d'abord, puis le code de chaque partie. Le bouton blanc : le code, ou le site s'il est seul
+function ProjectLinks({ links }) {
+    const codes = links.filter((link) => !link.live).length;
+    return (
+        <div className={styles.dashActions}>
+            {links.map(({ label, url, live }) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer" className={live && codes ? undefined : styles.dashCode}>
+                    <Icon name={live ? "external" : "github"} /> {live ? label : codes > 1 ? `Code ${label}` : "Voir le code"}
+                </a>
+            ))}
+        </div>
+    );
+}
+
+function ProjectDetail({ counts, intro, text, features, code, links, tags }) {
+    return (
+        <div className={styles.projDetail}>
+            <dl className={styles.projCounts}>
+                {counts.map(([value, what]) => (
+                    <div key={value + what}>{what && <dt>{what}</dt>}<dd data-words={what && /^\d/.test(value) ? undefined : ""}>{value}</dd></div>
+                ))}
+            </dl>
+            <p className={styles.projIntro}>{intro}</p>
+            <p className={styles.projText}>{text}</p>
+            {features ? (
+                <ul className={styles.projFeatures}>
+                    {features.map(([icon, name, what]) => <li key={name}><Icon name={icon} /><strong>{name}</strong><span>{what}</span></li>)}
+                </ul>
+            ) : code && (
+                <>
+                    <p className={styles.projCodeTitle}>Dans le code</p>
+                    <dl className={styles.projCode}>
+                        {code.map(([line, what, icon], n) => (
+                            <div key={line} style={{ "--n": n }}>
+                                <dt><code>{line}</code></dt>
+                                <dd>{icon && <Icon name={icon} />}{what}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </>
+            )}
+            <div className={styles.projFoot}>
+                <ProjectLinks links={links} />
+                <p>{tags.map((t) => <span key={t}>{t}</span>)}</p>
+            </div>
+        </div>
+    );
+}
+
+const Projects = memo(function Projects({ ready }) {
     const [filter, setFilter] = useState("all");
-    const stackRef = useRef(null);
-    const shown = filter === "all" ? projects : projects.filter((p) => p.category === filter);
-    useStackCards(stackRef, [filter]);
+    const [active, setActive] = useState(projects[0].title);
+    const [picked, setPicked] = useState(null);
+    const anchor = useRef(null);
+
+    const choose = (value) => {
+        setFilter(value);
+        setActive(inTab(value)[0].title);
+    };
+    // Sur téléphone le détail s'ouvre sous la ligne : elle reste sous le doigt quand l'autre se ferme
+    const open = (title, button) => {
+        anchor.current = { button, top: button.getBoundingClientRect().top };
+        setActive(title);
+    };
+    useLayoutEffect(() => {
+        if (!anchor.current) return;
+        const { button, top } = anchor.current, shift = button.getBoundingClientRect().top - top;
+        anchor.current = null;
+        if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+    }, [active]);
 
     return (
-        <section id="projects" className={styles.sectionProjects}>
-            <div className={styles.sectionHeader}>
-                <span className={styles.sectionTag}>Archives</span>
-                <h2 className={styles.sectionTitle}>Autres projets</h2>
-                <p className={styles.sectionSubtitle}>Applications web, mobiles et projets data, tous disponibles sur GitHub.</p>
-            </div>
-
-            <div className={styles.certFilters}>
-                {projectTabs.map(({ label, value }) => {
-                    const count = value === "all" ? projects.length : projects.filter((p) => p.category === value).length;
-                    return (
-                        <button
-                            key={value}
-                            className={`${styles.certFilterBtn} ${filter === value ? styles.certFilterBtnActive : ""}`}
-                            onClick={() => setFilter(value)}
-                        >
-                            {label} ({count})
-                        </button>
-                    );
-                })}
-            </div>
-
-            <div ref={stackRef} className={styles.stack}>
-                {shown.map(({ title, category, badge, text, tags, links, img, cover, bg, icon, visual }, idx) => (
-                    <article key={title} className={styles.stackCard} style={{ top: `${96 + idx * 16}px` }}>
-                        <div className={styles.stackInner}>
-                            {img ? (
-                                <div className={styles.stackMedia} style={{ backgroundColor: bg }}>
-                                    <img src={img} alt={title} className={cover ? styles.imgCover : styles.imgContain} />
-                                </div>
-                            ) : (
-                                <div className={`${styles.stackMedia} ${visual}`}>
-                                    <i className={icon}></i>
-                                </div>
-                            )}
-                            <div className={styles.stackContent}>
-                                <span className={styles.stackMeta}>
-                                    {String(idx + 1).padStart(2, "0")} / {String(shown.length).padStart(2, "0")} · {categoryLabels[category]}
-                                </span>
-                                <span className={styles.projectBadge}>{badge}</span>
-                                <h3>{title}</h3>
-                                <p>{text}</p>
-                                <div className={styles.projectTags}>{tags.map((t) => <span key={t}>{t}</span>)}</div>
-                                <div className={styles.projectLinks}>
-                                    {links.map(({ label, url, live }) => (
-                                        <a key={url} href={url} target="_blank" rel="noreferrer">
-                                            <i className={live ? "fa-solid fa-arrow-up-right-from-square" : "devicon-github-original"}></i> {label}
-                                        </a>
-                                    ))}
-                                </div>
-                            </div>
-                            <a href={links[0].url} target="_blank" rel="noreferrer" className={styles.stackArrow} aria-label={`Ouvrir ${title}`}>
-                                <i className="fa-solid fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </article>
-                ))}
-            </div>
-        </section>
-    );
-}
-
-// ─── Composant Certifications ────────────────────────────────────────────────
-
-function Certifications() {
-    const [activeFilter, setActiveFilter] = useState("all");
-
-    const filtered = activeFilter === "all"
-        ? certifications
-        : certifications.filter((c) => c.category === activeFilter);
-
-    return (
-        <section id="certifications" className={styles.sectionCertifications}>
-
-            <div className={styles.sectionHeader}>
-                <span className={styles.sectionTag}>Validations</span>
-                <h2 className={styles.sectionTitle}>Certifications Professionnelles</h2>
-                <p className={styles.sectionSubtitle}>25 certifications obtenues en Data Engineering, Web, Mobile & Cloud</p>
-            </div>
-
-            <div className={styles.certFilters}>
-                {filterTabs.map(({ label, value }) => (
-                    <button
-                        key={value}
-                        className={`${styles.certFilterBtn} ${activeFilter === value ? styles.certFilterBtnActive : ""}`}
-                        onClick={() => setActiveFilter(value)}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
-
-            <div className={styles.certsGrid}>
-                {filtered.map((cert, idx) => (
-                    <a
-                        key={idx}
-                        href={cert.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.certItem}
-                        data-cursor="Voir le certificat"
-                        style={{ animationDelay: `${idx * 0.05}s` }}
-                    >
-                        <div className={styles.certItemHeader}>
-                            <div className={styles.certOrg}>
-                                <span className={styles.certOrgLogo}>{orgLogos[cert.org] || defaultLogo}</span>
-                                {cert.org}
-                            </div>
-                            <div className={styles.certDate}>{cert.date}</div>
-                        </div>
-                        <h3 className={styles.certTitle}>{cert.title}</h3>
-                        <div className={styles.certItemFooter}>
-                            <div className={styles.certBadgeItem}>{cert.badge}</div>
-                            <span className={styles.certVerifyLink}>
-                                Vérifier{" "}
-                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                    <path d="M7 17L17 7M7 7h10v10" />
-                                </svg>
-                            </span>
-                        </div>
-                    </a>
-                ))}
-            </div>
-        </section>
-    );
-}
-
-function Footer() {
-    return (
-        <footer id="contact" className={styles.mainFooter}>
-            <div className={styles.footerContent}>
-                <h2>Construisons quelque chose d'exceptionnel.</h2>
-                <p>Ouvert aux collaborations techniques, opportunités de stage et projets stimulants.</p>
-                <ContactLink className={styles.emailLink} />
-                <a href={`mailto:${EMAIL}`} className={styles.emailPlain}>{EMAIL}</a>
-            </div>
-            <div className={styles.footerBottom}>
-                <p>© 2026 Traore Ange Fresnel. Tous droits réservés.</p>
-                <div className={styles.footerSocials}>
-                    <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer">GitHub</a>
-                    <a href="https://linkedin.com/in/traore-ange-fresnel-a8324535b" target="_blank" rel="noreferrer">LinkedIn</a>
+        <section id="projects">
+            <Build projects={inScene} picked={picked} ready={ready} onPick={(title) => { setPicked(title); setFilter("all"); setActive(title); }}>
+                <div className={`${styles.sectionHeader} ${styles.buildHeader}`}>
+                    <span className={styles.sectionTag}>Écrire, assembler, livrer</span>
+                    <h2 className={styles.sectionTitle}>Du code à l'application</h2>
+                    <p className={styles.sectionSubtitle}>De vraies lignes de mes projets&nbsp;: elles passent l'anneau et deviennent ce que l'on voit à l'écran.</p>
                 </div>
+            </Build>
+
+            <div id="projets-detail" className={styles.sectionProjects}>
+                <div className={styles.projMenu}>
+                    {projectTabs.map(([label, value]) => (
+                        <button key={value} type="button" aria-pressed={filter === value} onClick={() => choose(value)}>{label} ({inTab(value).length})</button>
+                    ))}
+                </div>
+
+                <ol className={styles.projList}>
+                    {inTab(filter).map((project, i) => {
+                        const { title, category } = project, on = title === active;
+                        return (
+                            <li key={title}>
+                                <button
+                                    type="button"
+                                    className={`${styles.projHead} ${on ? styles.projHeadOn : ""}`}
+                                    aria-expanded={on}
+                                    onClick={(e) => open(title, e.currentTarget)}
+                                    onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setActive(title); }}
+                                    onPointerEnter={(e) => { if (e.pointerType === "mouse" && window.matchMedia(BESIDE).matches) setActive(title); }}
+                                >
+                                    <span className={styles.projNum}>{String(i + 1).padStart(2, "0")}</span>
+                                    <span className={styles.projName}>{title}</span>
+                                    <span className={styles.projKind}>{categoryLabels[category]}</span>
+                                </button>
+                                {on && <ProjectDetail {...project} />}
+                            </li>
+                        );
+                    })}
+                </ol>
             </div>
-            <div className={styles.footerGiant} aria-hidden="true">Fresnel</div>
-        </footer>
+        </section>
     );
-}
+});
 
 // ─── Composant racine ────────────────────────────────────────────────────────
 
-// L'écran de chargement ne s'affiche qu'une fois par session
 const marqueeWords = ["Web", "Mobile", "Data", "Flutter", "React", "FastAPI", "Firebase", "PySpark"];
 
+// Ces parties ne changent jamais : gardées telles quelles, l'ouverture du site ne les recalcule pas
+const navbar = <Navbar />;
+const intro = (
+    <>
+        <Marquee words={marqueeWords} />
+        <Journey />
+    </>
+);
+const skills = (
+    <>
+        <Services />
+        <Skills />
+    </>
+);
+
 export default function Portfolio() {
-    // L'ouverture avec le badge et les curseurs se joue à chaque arrivée sur la page
+    // L'ouverture avec les curseurs se joue à chaque arrivée sur la page
     const [loading, setLoading] = useState(() => !prefersReducedMotion());
     const [ready, setReady] = useState(!loading);
 
@@ -826,14 +411,8 @@ export default function Portfolio() {
 
     const finishLoading = useCallback(() => setLoading(false), []);
 
-    // Les polices et icônes sont chargées dans index.html (versions figées + SRI)
     useEffect(() => {
-        // Styles globaux body/html
-        document.body.style.fontFamily = "'Inter', sans-serif";
-        document.body.style.backgroundColor = "#0b0b0b";
-        document.body.style.color = "#a3a3a3";
-        document.body.style.lineHeight = "1.6";
-        document.documentElement.style.scrollBehavior = "smooth";
+        if (!prefersReducedMotion()) document.documentElement.style.scrollBehavior = "smooth";
 
         // Apparition des cartes et des titres de section au défilement
         const observer = new IntersectionObserver((entries) => {
@@ -853,20 +432,18 @@ export default function Portfolio() {
     return (
         <>
             <Cursor ready={!loading} />
-            <Navbar />
+            {navbar}
             <Hero ready={ready} intro={loading} />
-            <Marquee words={marqueeWords} />
-            <FeaturedProject />
-            <StarPoleProject />
-            <EsaticProject />
-            <OverflowProject />
-            <InterfacesShowcase />
-            <Services />
-            <Skills />
-            <Projects />
-            <Certifications />
-            <Journey />
-            <Footer />
+            {/* Qui je suis, puis ce que j'ai fait : l'expérience, les applications, et comment elles sont construites */}
+            {intro}
+            <Voyage ready={!loading} />
+            <Projects ready={!loading} />
+            {skills}
+            <Certifications
+                items={certifications} tabs={certTabs} logos={orgLogos} ready={!loading}
+                subtitle={`${certifications.length} certifications obtenues en Data Engineering, Web, Mobile & Cloud`}
+            />
+            <Footer ready={!loading} />
             <ScrollRail visible={ready} />
             {!prefersReducedMotion() && <Swarm opening={loading} onReveal={reveal} onDone={finishLoading} />}
         </>

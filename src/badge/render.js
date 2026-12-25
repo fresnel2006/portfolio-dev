@@ -1,13 +1,12 @@
-// Rendu WebGL2 du badge, sans bibliothèque : cordon en tissu, mousqueton en métal, carte plastifiée.
+// Rendu WebGL2 du badge, sans bibliothèque : cordon en tissu, mousqueton en métal, carte en verre.
 import { COUNT, add, cross, dot, norm, rotate, sub } from "./physics.js";
-import { FRAGMENT, MAT, VERTEX } from "./shaders.js";
+import { DEPTH, LOOKS, VERTEX, fragment } from "./shaders.js";
+import { createTools, wait } from "../webgl.js";
 
 const SUB = 5;             // points de courbe entre deux points du cordon
 const SAMPLES = (COUNT - 1) * SUB + 1;
 const STRIDE = 8;          // position, normale, uv
 const HALO = 320;
-
-const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 // ─── Formes ──────────────────────────────────────────────────────────────────
 
@@ -68,6 +67,19 @@ const outline = (w, h, r, depth, side, cy = 0) => {
     return out;
 };
 
+// Le métal, pour une carte de taille 1 : l'anneau ovale qui traverse la fente (un peu tourné pour qu'on le voie), l'émerillon, la pince du cordon
+const metal = () => {
+    const loop = Array.from({ length: 44 }, (_, i) => {
+        const a = (i / 44) * Math.PI * 2, x = Math.cos(a) * 11;
+        return [x * 0.62, Math.sin(a) * 11 + (Math.sin(a) > 0 ? 28 : 7), x * 0.78];
+    });
+    return new Float32Array([
+        ...tube(loop, () => 2.5, true),
+        ...tube([38, 41, 44, 47, 52].map((y) => [0, y, 0]), (k) => (k < 0.4 ? 6 : 4), false, 18),
+        ...roundedBox(45, 19, 9, 3, 58),
+    ]);
+};
+
 const quad = (w, h, z, nz) => {
     const v = (x, y) => [x * w / 2, y * h / 2, z, 0, 0, nz, x / 2 + 0.5, y / 2 + 0.5];
     return [...v(-1, -1), ...v(1, -1), ...v(1, 1), ...v(-1, -1), ...v(1, 1), ...v(-1, 1)];
@@ -119,6 +131,8 @@ const buildStrap = (rig, L, buffer) => {
         if (i) run += Math.hypot(...sub(p, pts[i - 1]));
         return { p, x, n: cross(x, neg(T[i])), v: -run / tile };
     });
+    // L'imprimé est attaché au bas : quand on tire, du cordon neuf sort d'en haut
+    for (const r of rows) r.v += run / tile;
 
     let o = 0;
     const put = (r, sx, sn, n, u) => {
@@ -149,89 +163,61 @@ const buildStrap = (rig, L, buffer) => {
 
 // ─── Moteur ──────────────────────────────────────────────────────────────────
 
-export async function createRenderer(canvas, art) {
-    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
+// À appeler le plus tôt possible : la carte graphique compile les matières pendant que la page s'affiche
+export function openStage() {
+    const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) return null;
+    const tools = createTools(gl);
+    return { canvas, gl, tools, looks: Object.fromEntries(LOOKS.map((name) => [name, tools.program(VERTEX, fragment(name))])) };
+}
 
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, source);
-        gl.compileShader(s);
-        gl.attachShader(program, s);
-        gl.deleteShader(s);
-    }
-    gl.linkProgram(program);
-    // La carte graphique compile à côté : la page ne se fige pas pendant ce temps
-    const parallel = gl.getExtension("KHR_parallel_shader_compile");
-    while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await pause(30);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    const u = {};
-    for (const name of ["uModel", "uCenter", "uRes", "uMat", "uSize", "uSlot", "uShape", "uReveal", "uFace", "uGlow", "uTex", "uTex2"]) {
-        u[name] = gl.getUniformLocation(program, name);
-    }
+export async function createRenderer({ canvas, gl, tools: { ready, mesh, sharpen }, looks }, art, isDead) {
+    const metals = metal();
+    if (!(await ready(Object.values(looks), isDead, false))) return null;     // l'ouverture n'attend que lui
 
-    const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
     const texture = (source, wrap = gl.CLAMP_TO_EDGE) => {
         const t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-        if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+        sharpen(gl.TEXTURE_2D);
         return t;
     };
-    let tex = {};
-    const print = ({ front, real, back, strap }) => {
+    // Le portrait ne change jamais ; les textes sont redessinés quand la police arrive
+    const portrait = texture(art.portrait);
+    let tex = {}, foils = null;
+    const print = ({ front, back, strap }) => {
         Object.values(tex).forEach((t) => gl.deleteTexture(t));
-        tex = { front: texture(front), real: texture(real), back: texture(back), strap: texture(strap, gl.REPEAT) };
+        tex = { front: texture(front.image), back: texture(back.image), strap: texture(strap, gl.REPEAT) };
+        foils = { front: front.foil, back: back.foil };
     };
-    await pause(0);
+    await wait(0);
     print(art);
 
     let L = null, M = {};
     const ribbon = new Float32Array((SAMPLES - 1) * 4 * 6 * STRIDE);
-    const mesh = (data, usage = gl.STATIC_DRAW) => {
-        const vao = gl.createVertexArray(), vbo = gl.createBuffer();
-        gl.bindVertexArray(vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), usage);
-        for (const [slot, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 2, 24]]) {
-            gl.enableVertexAttribArray(slot);
-            gl.vertexAttribPointer(slot, size, gl.FLOAT, false, STRIDE * 4, offset);
-        }
-        return { vao, vbo, count: data.length / STRIDE };
-    };
+    const solid = (points, usage) => mesh(points, [3, 3, 2], null, usage);
     const free = () => {
-        for (const m of Object.values(M)) { gl.deleteBuffer(m.vbo); gl.deleteVertexArray(m.vao); }
+        for (const m of Object.values(M)) { gl.deleteBuffer(m.buffer); gl.deleteVertexArray(m.vao); }
         M = {};
     };
 
     const layout = (l) => {
         L = l;
         free();
-        const s = l.scale, t = 5 * s, loop = [];
-        // Anneau ovale qui traverse la fente, un peu tourné pour qu'on le voie
-        for (let i = 0; i < 44; i++) {
-            const a = (i / 44) * Math.PI * 2, x = Math.cos(a) * 11 * s;
-            loop.push([x * 0.62, Math.sin(a) * 11 * s + (Math.sin(a) > 0 ? 28 : 7) * s, x * 0.78]);
-        }
-        const metal = [
-            ...tube(loop, () => 2.5 * s, true),
-            ...tube([38, 41, 44, 47, 52].map((y) => [0, y * s, 0]), (k) => (k < 0.4 ? 6 : 4) * s, false, 18),
-            ...roundedBox(l.strap + 7 * s, 19 * s, 9 * s, 3 * s, 58 * s),
-        ];
+        const s = l.scale, t = 11 * s;
         M = {
-            metal: mesh(metal),
-            edge: mesh([...outline(l.width, l.height, l.radius, t, 1), ...outline(l.slotW * 2, 14 * s, 7 * s, t, -1, l.height / 2 - l.slot)]),
-            front: mesh(quad(l.width, l.height, t / 2, 1)),
-            back: mesh(quad(l.width, l.height, -t / 2, -1)),
-            glow: mesh(quad(l.width + HALO, l.height + HALO, -12, 1)),
-            strap: mesh(ribbon, gl.DYNAMIC_DRAW),
+            metal: solid(metals.map((v, i) => (i % STRIDE < 3 ? v * s : v))),
+            edge: solid([...outline(l.width, l.height, l.radius, t, 1), ...outline(l.slotW * 2, 14 * s, 7 * s, t, -1, l.height / 2 - l.slot)]),
+            front: solid(quad(l.width, l.height, t / 2, 1)),
+            back: solid(quad(l.width, l.height, -t / 2, -1)),
+            glow: solid(quad(l.width + HALO, l.height + HALO, -12, 1)),
+            strap: solid(ribbon, gl.DYNAMIC_DRAW),
         };
     };
 
@@ -241,11 +227,16 @@ export async function createRenderer(canvas, art) {
         gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    const paint = (m, mat, model) => {
-        gl.uniform1i(u.uMat, mat);
+    // Dessine une partie du badge avec sa matière. own : les réglages propres à cette partie
+    const paint = (name, model, common, own) => {
+        const { p, u } = looks[name];
+        gl.useProgram(p);
         gl.uniformMatrix4fv(u.uModel, false, model);
-        gl.bindVertexArray(m.vao);
-        gl.drawArrays(gl.TRIANGLES, 0, m.count);
+        gl.uniform1i(u.uTex2, 1);
+        common(u);
+        own?.(u);
+        gl.bindVertexArray(M[name].vao);
+        gl.drawArrays(gl.TRIANGLES, 0, M[name].count);
     };
     const bind = (a, b = a) => {
         gl.activeTexture(gl.TEXTURE1);
@@ -254,19 +245,27 @@ export async function createRenderer(canvas, art) {
         gl.bindTexture(gl.TEXTURE_2D, a);
     };
 
-    const draw = (rig, reveal) => {
+    // lamp : la lampe derrière la lentille. touch : la souris sur la carte. sway : le glissement des reflets.
+    const draw = (rig, { reveal, lamp, touch, sway, time }) => {
         buildStrap(rig, L, ribbon);
-        gl.bindBuffer(gl.ARRAY_BUFFER, M.strap.vbo);
+        gl.bindBuffer(gl.ARRAY_BUFFER, M.strap.buffer);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, ribbon);
 
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.uniform2f(u.uCenter, L.cx, L.cy);
-        gl.uniform2f(u.uRes, L.w, L.h);
-        gl.uniform1i(u.uTex, 0);
-        gl.uniform1i(u.uTex2, 1);
+        const common = (u) => {
+            gl.uniform2f(u.uCenter, L.cx, L.cy);
+            gl.uniform2f(u.uRes, L.span, L.h);
+            gl.uniform1f(u.uLeft, L.left);
+            gl.uniform1f(u.uTime, time);
+            gl.uniform2fv(u.uLamp, lamp);
+            gl.uniform2fv(u.uTouch, touch);
+            gl.uniform2fv(u.uSway, sway);
+            gl.uniform2f(u.uSize, L.width, L.height);
+            gl.uniform3f(u.uShape, L.border, L.radius, L.scale);
+        };
 
         const q = rig.card.q, side = rotate(q, [1, 0, 0]), facing = rotate(q, [0, 0, 1]);
         const model = basis(side, rotate(q, [0, 1, 0]), facing, rig.card.p);
@@ -274,29 +273,28 @@ export async function createRenderer(canvas, art) {
         // Halo vert et ombre derrière la carte, comme sur le portrait d'origine
         gl.disable(gl.DEPTH_TEST);
         bind(tex.strap);
-        gl.uniform2f(u.uSize, L.width + HALO, L.height + HALO);
-        gl.uniform3f(u.uShape, L.width / 2, L.height / 2, L.radius);
-        gl.uniform1f(u.uGlow, Math.abs(facing[2]));
-        paint(M.glow, MAT.glow, model);
+        paint("glow", model, common, (u) => {
+            gl.uniform2f(u.uSize, L.width + HALO, L.height + HALO);
+            gl.uniform1f(u.uGlow, Math.abs(facing[2]));
+        });
         gl.enable(gl.DEPTH_TEST);
-        paint(M.strap, MAT.strap, IDENTITY);
+        paint("strap", IDENTITY, common);
 
         // Le mousqueton suit la droite entre le bout du cordon et la fente
         const hole = rig.worldOf(rig.hole), y = norm(sub(rig.nodes[COUNT - 1].p, hole));
         const x = norm(sub(side, y.map((c) => c * dot(side, y))));
-        paint(M.metal, MAT.metal, basis(x, y, cross(x, y), hole));
+        paint("metal", basis(x, y, cross(x, y), hole), common);
 
-        gl.uniform2f(u.uSize, L.width, L.height);
-        gl.uniform2f(u.uSlot, L.slotW, L.height / 2 - L.slot);
-        gl.uniform3f(u.uShape, L.border, L.radius, L.scale);
-        gl.uniform1f(u.uReveal, reveal);
-        paint(M.edge, MAT.edge, model);
-        gl.uniform1f(u.uFace, -1);
-        bind(tex.back);
-        paint(M.back, MAT.card, model);
-        gl.uniform1f(u.uFace, 1);
-        bind(tex.front, tex.real);
-        paint(M.front, MAT.card, model);
+        paint("edge", model, common);
+        // Une seule face est visible à la fois
+        const [face, mirror] = facing[2] * (DEPTH - rig.card.p[2]) + facing[0] * (L.cx - rig.card.p[0]) + facing[1] * (L.cy - rig.card.p[1]) > 0 ? ["front", 1] : ["back", -1];
+        const [fx, fy, size] = foils[face], iw = L.width - 2 * L.border, ih = L.height - 2 * L.border;
+        bind(portrait, tex[face]);
+        paint(face, model, common, (u) => {
+            gl.uniform3f(u.uFoil, (fx - 0.5) * iw * mirror, (0.5 - fy) * ih, size * ih);
+            gl.uniform2f(u.uSlot, L.slotW, L.height / 2 - L.slot);
+            gl.uniform1f(u.uReveal, reveal);
+        });
     };
 
     return {
@@ -307,8 +305,8 @@ export async function createRenderer(canvas, art) {
         },
         destroy() {
             free();
-            Object.values(tex).forEach((t) => gl.deleteTexture(t));
-            gl.deleteProgram(program);
+            [portrait, ...Object.values(tex)].forEach((t) => gl.deleteTexture(t));
+            Object.values(looks).forEach(({ p }) => gl.deleteProgram(p));
         },
     };
 }

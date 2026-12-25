@@ -34,6 +34,7 @@ const STEP = 1 / 600;
 const GRAVITY = 7200;
 const NODE_W = 20;             // masse inverse d'un point (la carte pèse 1)
 const MAX_STRETCH = 1.2;
+const SPARE = 250;             // réserve de cordon, derrière la barre du haut
 
 export function createRig({ anchor, drop, link, width, height, slot }) {
     const nodes = Array.from({ length: COUNT }, () => ({ p: [0, 0, 0], q: [0, 0, 0], v: [0, 0, 0] }));
@@ -162,14 +163,15 @@ export function createRig({ anchor, drop, link, width, height, slot }) {
     const freeLength = (g) => (g.node ? seg * g.node : seg * (COUNT - 1) + link + len(sub(g.local, hole)));
 
     // De combien le cordon doit s'allonger pour suivre la main
+    const most = () => Math.max(MAX_STRETCH, 1 + SPARE / (seg * (COUNT - 1) + link));
     const reach = () => {
         const far = len(sub(rig.grab.target, nodes[0].p));
-        return Math.max(1, Math.min(MAX_STRETCH, (far / freeLength(rig.grab)) * 1.02));
+        return Math.max(1, Math.min(most(), (far / freeLength(rig.grab)) * 1.02));
     };
 
     // Garde la cible à une distance que le cordon peut atteindre
     rig.limit = (target) => {
-        const d = sub(target, nodes[0].p), l = len(d), max = freeLength(rig.grab) * (MAX_STRETCH + 0.03);
+        const d = sub(target, nodes[0].p), l = len(d), max = freeLength(rig.grab) * (most() + 0.03);
         return l > max ? add(nodes[0].p, d, max / l) : target;
     };
 

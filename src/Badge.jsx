@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
+import Icon from "./Icon.jsx";
 import Avatar from "./Avatar.jsx";
 import { clamp, prefersReducedMotion } from "./motion.js";
 import { drawBack, drawFront, drawStrap, loadImage } from "./badge/art.js";
 import { createRig, sub } from "./badge/physics.js";
-import { createRenderer } from "./badge/render.js";
+import { createRenderer, openStage } from "./badge/render.js";
 import { DEPTH } from "./badge/shaders.js";
 import { opening } from "./opening.js";
+import { createPace, wait } from "./webgl.js";
 
 // Le portrait devient un badge accroché à un cordon : on l'attrape, on le tire, on le lance.
 // La carte d'origine reste dans la page (place réservée, lecteurs d'écran) et réapparaît
@@ -20,12 +22,31 @@ const FLIP = 0.12;  // après le coup
 const GLIDE = 1.15;
 const LIFT = 0.42;
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const isWide = () => window.matchMedia("(min-width: 1024px)").matches;
+const topOf = (height) => Math.max(84, (window.innerHeight - height) * 0.55);
+
+// "PORT" et "FOLIO" de chaque côté du badge, ou dessous s'il n'y a pas la place. Ils arrivent sans attendre le badge.
+const placeWords = (words, { width, height }) => {
+    const w = document.documentElement.clientWidth, wide = isWide(), high = topOf(height);
+    const side = wide ? w * 0.46 - width / 2 - 30 : (w - 48) / 2;
+    words.dataset.side = wide;
+    words.style.setProperty("--card", `${width}px`);
+    words.style.setProperty("--y", `${wide ? high + height / 2 : (high + height + window.innerHeight) / 2 + 24}px`);
+    words.style.setProperty("--f", `${wide ? side / 3.35 : side / 3.1}px`);
+    if (!words.dataset.state) requestAnimationFrame(() => { words.dataset.state ||= "in"; });
+};
 
 function mountBadge(canvas, card, view, staged, words) {
     let stage = staged ? { t: 0, left: -1, wide: true, dx: 0, dy: 0 } : null, inView = false;
     let L = null, rig = null, key = "";
-    let raf = 0, last = 0, near = true, fallen = false, slow = 0, ratio = 0;
-    let hover = false, mouse = null, reveal = 0, press = null, eatClick = false;
+    let raf = 0, last = 0, near = true, fallen = false;
+    let hover = false, mouse = null, reveal = 0, press = null, eatClick = false, quiet = 0;
+    // La lampe derrière la lentille suit la souris, partout dans la page. touch : la souris sur la carte.
+    let lamp = [70, 130], sway = [0, 0], touch = [0, 0];
+
+    // Machine lente : on baisse la définition plutôt que la fluidité, sans que les textes du badge deviennent flous
+    const fine = Math.min(window.devicePixelRatio || 1, 2), fit = () => view.resize(L.span, L.h, Math.min(window.devicePixelRatio || 1, 2) * pace.scale);
+    const pace = createPace(fit, { slow: 24, least: clamp(0.8 / fine, 0.5, 0.85) });
 
     // Suit la mise en page : la carte cachée donne la position et la taille au repos
     const measure = () => {
@@ -38,8 +59,7 @@ function mountBadge(canvas, card, view, staged, words) {
         const { width, height } = r, scale = width / 400, slot = 27 * scale;
         let top = cy - height / 2;
         // Sur grand écran le cordon descend de derrière la barre du haut ; en colonne, d'un peu au-dessus
-        const wide = window.matchMedia("(min-width: 1024px)").matches;
-        const H = window.innerHeight, high = Math.max(84, (H - height) * 0.55);
+        const wide = isWide(), H = window.innerHeight, high = topOf(height);
         if (stage) {
             // Seul au milieu de l'écran. Sur grand écran il glissera jusqu'à sa place ;
             // en colonne sa place est plus bas : il repart vers le haut.
@@ -47,26 +67,19 @@ function mountBadge(canvas, card, view, staged, words) {
             if (!wide) { cx = w / 2; top = high; cy = high + height / 2; }
         }
         const alone = stage && !wide;
-        if (stage && words) {
-            // "PORT" et "FOLIO" de chaque côté du badge, ou dessous s'il n'y a pas la place
-            const side = wide ? w * 0.46 - width / 2 - 30 : (w - 48) / 2;
-            words.dataset.side = wide;
-            words.style.setProperty("--card", `${width}px`);
-            words.style.setProperty("--y", `${wide ? high + height / 2 : (high + height + H) / 2 + 24}px`);
-            words.style.setProperty("--f", `${wide ? side / 3.35 : side / 3.1}px`);
-            if (!words.dataset.state) requestAnimationFrame(() => { words.dataset.state ||= "in"; });
-        }
+        if (stage && words) placeWords(words, r);
         const from = alone ? -20 : wide ? 20 : Math.max(top - 200, 0), offset = wide || alone ? 0 : from;
         const h = alone ? H : Math.ceil(Math.max(top + height * 1.12 + 190 - offset, stage ? H : 0));
         L = {
-            w, h, cx, cy: offset - cy, home: [cx, offset - cy], scale, width, height, slot,
+            w, h, cx, cy: offset - cy, home: [cx, offset - cy], left: 0, span: w, scale, width, height, slot,
             slotW: 31 * scale, border: 9 * scale, radius: 24 * scale, strap: 38 * scale,
         };
         canvas.style.top = `${offset}px`;
         canvas.style.height = `${h}px`;
         canvas.style.maskImage = wide || alone ? "" : "linear-gradient(transparent 6px, #000 90px)";
-        ratio = Math.min(window.devicePixelRatio || 1, 2);
-        view.resize(w, h, ratio);
+        canvas.style.left = "0px";
+        canvas.style.width = `${w}px`;
+        fit();
         view.layout(L);
         const old = rig, face = old?.face || 0;
         rig = createRig({ anchor: [cx, alone ? 20 : offset - from, 0], drop: alone ? top + 20 + slot : top - from + slot, link: 58 * scale, width, height, slot });
@@ -81,10 +94,35 @@ function mountBadge(canvas, card, view, staged, words) {
         if (press) press.held = false;
     };
 
+    // Le canvas ne couvre que les alentours du badge : bien moins de travail. Quand on le tire ou qu'il vole, toute la largeur.
+    const cover = (dt) => {
+        const half = L.width * 0.5 + 150, reach = Math.abs(rig.card.p[0] - L.home[0]) + Math.hypot(L.width, L.height) * 0.5;
+        const wide = Boolean(stage || press?.held || reach > half + 60);
+        quiet = wide ? 0 : quiet + dt;
+        const left = quiet > 0.6 ? Math.max(Math.floor(L.home[0] - half), 0) : 0, span = quiet > 0.6 ? Math.min(Math.ceil(L.home[0] + half), L.w) - left : L.w;
+        if (L.left === left && L.span === span) return;
+        Object.assign(L, { left, span });
+        canvas.style.left = `${left}px`;
+        canvas.style.width = `${span}px`;
+        fit();
+    };
+
+    const light = (now, dt) => {
+        const s = L.scale, t = now / 1000, side = Math.cos(rig.twist) < 0 ? -1 : 1, at = mouse && !press ? toCanvas({ clientX: mouse[0], clientY: mouse[1] }) : null;
+        const p = at && rig.localOf(atDepth(at, 0));
+        const aim = p ? [clamp(p[0] * 0.6, -170 * s, 170 * s), clamp(p[1] * 0.6 + 40 * s, -60 * s, 220 * s)] : [(40 + 100 * Math.sin(t * 0.5)) * s * side, (120 + 50 * Math.sin(t * 0.37)) * s];
+        const slide = at ? [clamp((at[0] - L.cx) / L.w, -0.6, 0.6), clamp((at[1] - L.cy) / L.w, -0.4, 0.4)] : [0.12 * Math.sin(t * 0.4), 0];
+        const k = 1 - Math.exp(-dt * 5);
+        lamp = lamp.map((c, i) => c + (aim[i] - c) * k);
+        sway = sway.map((c, i) => c + (slide[i] - c) * k);
+        const on = at && onCard(at);
+        if (on) touch = [on[0], on[1]];
+    };
+
     // ── Pointeur ──
     const toCanvas = (e) => {
         const r = canvas.getBoundingClientRect();
-        return [e.clientX - r.left, r.top - e.clientY];
+        return [e.clientX - r.left + L.left, r.top - e.clientY];
     };
     // Point de l'écran ramené à la profondeur z
     const atDepth = ([x, y], z) => {
@@ -233,7 +271,7 @@ function mountBadge(canvas, card, view, staged, words) {
 
     // ── Boucle, seulement quand le badge est proche de l'écran ──
     const frame = (now) => {
-        const dt = clamp((now - last) / 1000, 0, 0.05);
+        const gap = now - last, dt = clamp(gap / 1000, 0, 0.05);
         last = now;
         measure();
         if (stage && L) {
@@ -246,21 +284,18 @@ function mountBadge(canvas, card, view, staged, words) {
             if (!stage) rig.calm += (1 - rig.calm) * (1 - Math.exp(-dt * 0.9));
             rig.advance(dt);
             checkHover();
-            reveal += ((hover || press?.held ? 1 : 0) - reveal) * (1 - Math.exp(-dt * 5));
-            view.draw(rig, reveal);
-            // Machine lente : on baisse la définition plutôt que la fluidité
-            slow = slow * 0.95 + (dt > 0.028 ? 0.05 : 0);
-            if (slow > 0.6 && ratio > 0.8) {
-                ratio *= 0.75;
-                slow = 0;
-                view.resize(L.w, L.h, ratio);
-            }
+            reveal += ((hover || press?.held ? 1 : 0) - reveal) * (1 - Math.exp(-dt * 4));
+            light(now, dt);
+            cover(dt);
+            pace.tick(now, gap);
+            view.draw(rig, { reveal: 1 - reveal, lamp, touch, sway, time: now / 1000 });     // la vraie photo, qui passe en vert au survol
         }
         raf = near ? requestAnimationFrame(frame) : 0;
     };
     const wake = () => {
         if (raf || !near) return;
         last = performance.now();
+        pace.skip(last, 600);
         raf = requestAnimationFrame(frame);
     };
     const watcher = new IntersectionObserver(([e]) => { inView = e.isIntersecting; near = Boolean(stage) || inView; wake(); }, { rootMargin: "250px" });
@@ -282,50 +317,56 @@ function mountBadge(canvas, card, view, staged, words) {
     return { stop, leave, print: view.print };
 }
 
-const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const canAnimate = () => !prefersReducedMotion() && typeof WebGL2RenderingContext !== "undefined";
+// La carte graphique prépare le badge dès la lecture du code, pendant que la page s'affiche : l'ouverture commence bien plus tôt
+let early = !prefersReducedMotion() && typeof WebGL2RenderingContext !== "undefined" ? openStage() : null;
 
 export default function Badge({ photo, intro }) {
-    const canvasRef = useRef(null);
+    const holderRef = useRef(null);
     const wordsRef = useRef(null);
     const sceneRef = useRef(null);
-    const [enabled, setEnabled] = useState(canAnimate);
+    const [enabled, setEnabled] = useState(() => Boolean(early));
 
     useEffect(() => {
         if (!enabled) { opening.failed = true; return; }
-        const canvas = canvasRef.current, giveUp = () => setEnabled(false);
-        let badge = null, stopFonts = null, gone = false;
+        const base = early ?? openStage(), giveUp = () => setEnabled(false);
+        early = null;
+        if (!base) return giveUp();
+        const { canvas } = base;
+        canvas.className = styles.badgeCanvas;
+        canvas.setAttribute("aria-hidden", "true");
+        Object.assign(canvas.dataset, { cursor: "Tirer", frame: "off" });
+        holderRef.current.append(canvas);
+        const card = sceneRef.current.querySelector(`.${styles.portraitCard}`), words = wordsRef.current;
+        let badge = null, gone = false;
+        if (opening.on && words) {
+            placeWords(words, card.getBoundingClientRect());
+            opening.leave = () => { words.dataset.state = "out"; };
+        }
 
         const start = async () => {
-            const img = await loadImage(photo);
+            // document.fonts.check() se trompe quand Poppins est aussi installée sur l'ordinateur : on suit les fichiers du site
+            let arrived = false;
+            const fonts = Promise.all([400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px Poppins`))).then(() => { arrived = true; }, () => {});
+            const [img] = await Promise.all([loadImage(photo), Promise.race([fonts, wait(1200)])]);
             if (gone) return;
-            const paint = () => ({ ...drawFront(img), back: drawBack(), strap: drawStrap() });
-            const art = paint();
-            await pause(0);
-            const view = gone ? null : await createRenderer(canvas, art);
+            const paint = () => ({ front: drawFront(), back: drawBack(), strap: drawStrap() });
+            const late = !arrived, art = paint();
+            await wait(0);
+            const view = gone ? null : await createRenderer(base, { portrait: img, ...art }, () => gone);
             if (gone) { view?.destroy(); return; }
             if (!view) { giveUp(); return; }
-            badge = mountBadge(canvas, sceneRef.current.querySelector(`.${styles.portraitCard}`), view, opening.on, wordsRef.current);
+            badge = mountBadge(canvas, card, view, opening.on, words);
             if (opening.on) opening.leave = badge.leave;
-            // La police peut arriver après : les textes imprimés sont alors redessinés
-            const weights = [400, 500, 600, 700, 800], ready = () => weights.every((w) => document.fonts.check(`${w} 40px Poppins`));
-            const update = async () => {
-                const faces = await Promise.all(weights.map((w) => document.fonts.load(`${w} 40px Poppins`))).catch(() => []);
-                if (gone || !faces.some((f) => f.length) || !ready()) return;
-                document.fonts.removeEventListener("loadingdone", update);
-                badge.print(paint());
-            };
-            stopFonts = () => document.fonts.removeEventListener("loadingdone", update);
-            document.fonts.addEventListener("loadingdone", update);
-            update();
+            // Connexion lente, police arrivée après : les textes imprimés sont redessinés
+            if (late) fonts.then(() => { if (!gone && arrived) badge.print(paint()); });
         };
         start().catch(giveUp);
         canvas.addEventListener("webglcontextlost", giveUp);
         return () => {
             gone = true;
             canvas.removeEventListener("webglcontextlost", giveUp);
-            stopFonts?.();
             badge?.stop();
+            canvas.remove();
         };
     }, [enabled, photo]);
 
@@ -340,10 +381,10 @@ export default function Badge({ photo, intro }) {
                     <span><b>folio</b></span>
                 </div>
             )}
-            {enabled && <canvas ref={canvasRef} className={styles.badgeCanvas} aria-hidden="true" data-cursor="Tirer" data-frame="off" />}
+            {enabled && <div ref={holderRef} className={styles.badgeHolder} />}
             <span className={styles.flipHint}>
-                <i className={enabled ? "fa-regular fa-hand" : "fa-solid fa-wand-magic-sparkles"}></i>
-                {enabled ? "Tire sur le badge, clique pour le retourner" : "Passe la souris pour voir la vraie photo"}
+                <Icon name={enabled ? "hand" : "wand"} />
+                {enabled ? "Tire sur le badge, clique pour le retourner" : "Passe la souris pour voir la photo en vert"}
             </span>
         </>
     );

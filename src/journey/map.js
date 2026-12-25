@@ -2,7 +2,7 @@ import { LAND, PLACES } from "./country.js";
 import { clamp } from "../motion.js";
 
 // Les mêmes points racontent les trois missions du stage :
-// 0 : la carte et les trajets entre villes, 1 : le désordre rangé en colonnes, 2 : les villes extraites une à une.
+// 0 : la carte et les trajets entre villes, 1 : les articles rangés en colonnes, 2 : les événements, ville par ville, puis les trajets.
 
 const CITIES = [
     ["Abidjan", 74.2, 82.7], ["Yamoussoukro", 54.7, 59.5], ["Bouaké", 58.6, 45.9], ["Korhogo", 49.2, 18.3],
@@ -146,6 +146,8 @@ export function createMap(canvas, still) {
             drawRoads(dt, alpha);
             CITIES.forEach((_, i) => { if (i < 6) { label(i, alpha); ring(i, i ? 3.5 : 5.5, alpha); } });
         } else if (mode === 2) {
+            const flows = still ? 1 : clamp((since - SCAN) / 0.7, 0, 1);
+            if (flows) drawRoads(dt, flows);
             CITIES.forEach(([, , y], i) => {
                 // La ville sort au passage de la ligne
                 const t = still ? 9 : since - ((y + 6) / 112) * SCAN;
