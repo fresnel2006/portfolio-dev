@@ -2831,6 +2831,22 @@ a {
     will-change: transform, opacity;
 }
 
+/* Le temps que la scène se prépare, sa première page est déjà lisible, là où le moteur la posera.
+   --cap : la hauteur des grandes lettres en 3D, juste au-dessus */
+.voyageCaption:first-of-type {
+    --cap: min(23vh, 11.7vw);
+    visibility: visible;
+    width: min(100vw - 32px, 640px);
+    transform: translate(calc(50vw - 50%), calc(50vh + 18px + var(--cap) / 2 - 50%));
+}
+
+@media (max-aspect-ratio: 95/100) {
+    .voyageCaption:first-of-type {
+        --cap: min(23svh, 17.2vw);
+        transform: translate(calc(50vw - 50%), calc(50svh + 20px + var(--cap) / 2 - 50%));
+    }
+}
+
 .voyageScreen img {
     display: block;
     width: 100%;
